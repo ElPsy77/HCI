@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '../theme/theme';
+import { ModalColumn } from './WebFrame';
 import { useGoBack } from './useGoBack';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -668,6 +669,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <ModalColumn>
       <Pressable style={{ flex: 1, backgroundColor: c.overlay }} onPress={onClose} accessibilityLabel="Закрыть" />
       <View
         style={{
@@ -686,6 +688,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
         </Txt>
         <ScrollView>{children}</ScrollView>
       </View>
+      </ModalColumn>
     </Modal>
   );
 }
@@ -711,6 +714,7 @@ export function Dialog({
   const { c } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <ModalColumn>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} onPress={onClose} />
       <View style={{ flex: 1, justifyContent: 'center', padding: 24 }} pointerEvents="box-none">
         <View style={{ backgroundColor: c.surface, borderRadius: 24, padding: 20, borderWidth: c.borderWidth, borderColor: c.border }}>
@@ -725,6 +729,7 @@ export function Dialog({
           <Button title={secondary.title} variant="secondary" onPress={secondary.onPress} style={{ marginTop: 12 }} />
         </View>
       </View>
+      </ModalColumn>
     </Modal>
   );
 }

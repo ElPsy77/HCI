@@ -19,7 +19,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Orbis",
+      "shortName": "Orbis",
+      "themeColor": "#3B5CEB",
+      "backgroundColor": "#F5F7FB"
     },
     "plugins": [
       "expo-router",
@@ -27,7 +33,8 @@
     ],
     "scheme": "orbis",
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/hci"
     }
   }
 }
