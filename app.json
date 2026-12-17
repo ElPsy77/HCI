@@ -34,7 +34,7 @@
     "scheme": "orbis",
     "experiments": {
       "typedRoutes": false,
-      "baseUrl": "/hci"
+      "baseUrl": "/HCI"
     }
   }
 }
