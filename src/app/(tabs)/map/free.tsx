@@ -41,7 +41,7 @@ export default function FreeRooms() {
       ) : (
         <>
           <Label>Корпус</Label>
-          <Select value={building} title="Корпус" options={['Главный корпус', 'Корпус Б']} onChange={setBuilding} />
+          <Select value={building} title="Корпус" options={['Главный корпус', 'Корпус на Байзакова']} onChange={setBuilding} />
           <Label>Этаж</Label>
           <Select value={floor} title="Этаж" options={['2 этаж', '3 этаж', '4 этаж']} onChange={setFloor} />
           <Label>Дата</Label>

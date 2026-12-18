@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button, Card, Header, Hint, Screen, SectionTitle, Select, Txt } from '../../../components/ui';
+import { buildings } from '../../../data/campus';
 import { findRoom } from '../../../data/mock';
 import { useTheme } from '../../../theme/theme';
 
@@ -54,7 +55,7 @@ const floors: Record<string, { top: Cell[]; bottom: Cell[] }> = {
 
 export default function MapScreen() {
   const { c, highContrast } = useTheme();
-  const [building, setBuilding] = useState('Главный корпус IITU');
+  const [building, setBuilding] = useState(buildings[0].name);
   const [floor, setFloor] = useState('3 этаж');
   const [selected, setSelected] = useState('304');
   const plan = floors[floor];
@@ -104,8 +105,18 @@ export default function MapScreen() {
           </Pressable>
         }
       />
+      <Card onPress={() => router.push('/map/campus')} accessibilityLabel="Корпуса на карте города" style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Feather name="map-pin" size={20} color={c.onPrimarySoft} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Txt size={15} weight="semibold">Корпуса на карте города</Txt>
+          <Txt size={12} color={c.secondary} style={{ marginTop: 2 }}>Манаса 34/1 • Абая 52в / Байзакова 291</Txt>
+        </View>
+        <Feather name="chevron-right" size={20} color={c.secondary} />
+      </Card>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Select value={building} title="Корпус" options={['Главный корпус IITU', 'Корпус Б']} onChange={setBuilding} style={{ flex: 2, minHeight: 44, borderRadius: 12 }} />
+        <Select value={building} title="Корпус" options={buildings.map((b) => b.name)} onChange={setBuilding} style={{ flex: 2, minHeight: 44, borderRadius: 12 }} />
         <Select value={floor} title="Этаж" options={Object.keys(floors)} onChange={(f) => { setFloor(f); setSelected(floors[f].bottom[1].id); }} style={{ flex: 1, minHeight: 44, borderRadius: 12 }} />
       </View>
 
@@ -127,7 +138,7 @@ export default function MapScreen() {
           ))}
         </View>
       </View>
-      <Hint style={{ marginTop: 10 }}>Схема условная</Hint>
+      <Hint style={{ marginTop: 10 }}>Схема этажа условная — настоящие планы добавим позже</Hint>
 
       <Card style={{ marginTop: 14 }}>
         <Txt size={11} weight="bold" color={c.primary} upper>
@@ -137,7 +148,7 @@ export default function MapScreen() {
           {room?.title ?? `Аудитория ${selected}`}
         </Txt>
         <Txt size={13} color={c.secondary} style={{ marginTop: 4 }}>
-          Главный корпус • {room?.capacity ?? 30} мест
+          {building} • {room?.capacity ?? 30} мест
         </Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
           <Button small variant="soft" title="Подробнее ›" onPress={() => router.push(`/map/room/${selected}`)} style={{ minWidth: 120 }} />
