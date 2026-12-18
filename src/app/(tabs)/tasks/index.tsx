@@ -3,9 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { TaskRow } from '../../../components/domain';
-import { Button, Chip, EmptyState, Header, Hint, Screen, SectionTitle, Segmented } from '../../../components/ui';
+import { Button, Chip, EmptyState, Header, Hint, Screen, SectionTitle, Segmented, Grid } from '../../../components/ui';
 import { sortTasks, taskStatus } from '../../../data/model';
 import { plural } from '../../../lib/time';
+import { useLayout } from '../../../components/layout';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -13,6 +14,7 @@ export default function Tasks() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const { tasks, toggleTaskDone, now } = useStore();
+  const { padH } = useLayout();
   const [tab, setTab] = useState<'active' | 'done'>(params.tab === 'done' ? 'done' : 'active');
   const [subject, setSubject] = useState('Все');
 
@@ -23,7 +25,7 @@ export default function Tasks() {
   const shown = (tab === 'active' ? active : done).filter((t) => subject === 'Все' || t.subject === subject);
 
   return (
-    <Screen>
+    <Screen wide>
       <Header
         back={false}
         title={tab === 'done' ? 'Архив задач' : 'Дедлайны'}
@@ -58,20 +60,22 @@ export default function Tasks() {
       ) : (
         <>
           {subjects.length > 1 ? <SectionTitle title="Предмет" /> : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -24 }}>
-            <View style={{ width: 16 }} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -padH }}>
+            <View style={{ width: padH - 8 }} />
             {(subjects.length > 1 ? ['Все', ...subjects] : []).map((s) => (
               <Chip key={s} label={s} active={subject === s} onPress={() => setSubject(s)} />
             ))}
-            <View style={{ width: 16 }} />
+            <View style={{ width: padH - 8 }} />
           </ScrollView>
           <SectionTitle
             title={tab === 'active' ? 'Активные задачи' : 'Выполнено'}
             right={tab === 'active' ? 'По сроку сдачи' : `${shown.length} ${plural(shown.length, ['задача', 'задачи', 'задач'])}`}
           />
-          {shown.map((t) => (
-            <TaskRow key={t.id} task={t} onToggle={() => toggleTaskDone(t.id)} />
-          ))}
+          <Grid min={340} max={2}>
+            {shown.map((t) => (
+              <TaskRow key={t.id} task={t} onToggle={() => toggleTaskDone(t.id)} />
+            ))}
+          </Grid>
           {shown.length === 0 ? <Hint>По этому предмету задач нет.</Hint> : null}
           <Hint>{tab === 'active' ? 'Нажмите на задачу, чтобы увидеть детали и чек-лист' : 'Здесь хранятся ваши выполненные задачи'}</Hint>
         </>

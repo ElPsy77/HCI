@@ -47,7 +47,7 @@ export default function Book() {
   };
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Забронировать" subtitle={`${room.title} • ${room.floor} этаж`} />
       <Label>День</Label>
       <DayPicker

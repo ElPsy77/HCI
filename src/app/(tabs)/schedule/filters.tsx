@@ -16,7 +16,7 @@ export default function Filters() {
   const toggle = (k: ClassKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Фильтры" subtitle="Что показывать в расписании" />
       <Label>Преподаватель</Label>
       <Select value={teacher} title="Преподаватель" options={[ALL_T, ...teachers]} onChange={setTeacher} />

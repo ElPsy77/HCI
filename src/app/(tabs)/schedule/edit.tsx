@@ -51,7 +51,7 @@ export default function EditLesson() {
   };
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title={existing ? 'Изменить занятие' : 'Новое занятие'} subtitle="Повторяется каждую неделю" />
 
       <Label>День недели</Label>

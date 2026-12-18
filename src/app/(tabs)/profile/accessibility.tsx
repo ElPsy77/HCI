@@ -52,7 +52,7 @@ export default function Accessibility() {
   const { c, highContrast, setHighContrast, textSize, setTextSize } = useTheme();
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Доступность" subtitle="Интерфейс под ваши потребности" />
       <Label>Размер текста</Label>
       <Card>

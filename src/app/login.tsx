@@ -34,7 +34,7 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen>
+    <Screen narrow>
       <View style={{ marginTop: 6 }}>
         <Txt size={24} weight="bold" color={c.primary}>
           orbis

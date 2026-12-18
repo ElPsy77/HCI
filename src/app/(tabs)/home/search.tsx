@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { EmptyState, Header, Hint, Input, RowCard, Screen, SectionTitle } from '../../../components/ui';
+import { EmptyState, Header, Hint, Input, RowCard, Screen, SectionTitle, Grid } from '../../../components/ui';
 import { allRoomIds, roomInfo, taskDueLabel } from '../../../data/model';
 import { plural, WEEKDAYS_SHORT } from '../../../lib/time';
 import { useStore } from '../../../state/store';
@@ -45,7 +45,7 @@ export default function Search() {
         <>
           <SectionTitle title="Результаты поиска" right={`${results.length} ${plural(results.length, ['результат', 'результата', 'результатов'])}`} />
           {results.length ? (
-            results.map((r) => <RowCard key={r.key} title={r.title} subtitle={r.subtitle} icon={r.icon} tone={r.tone} onPress={() => router.push(r.href)} />)
+            <Grid min={320} max={2}>{results.map((r) => <RowCard key={r.key} title={r.title} subtitle={r.subtitle} icon={r.icon} tone={r.tone} onPress={() => router.push(r.href)} />)}</Grid>
           ) : (
             <EmptyState icon="search" title="Ничего не найдено" text="Попробуйте другое название предмета, задачи, имя преподавателя или номер аудитории." />
           )}

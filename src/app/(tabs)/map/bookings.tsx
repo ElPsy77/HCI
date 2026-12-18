@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, Card, Dialog, EmptyState, Header, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { Badge, Button, Card, Dialog, EmptyState, Header, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
 import { Booking, bookingActive, bookingLabel, roomInfo } from '../../../data/model';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
@@ -16,11 +16,11 @@ export default function Bookings() {
   const past = sorted.filter((b) => !bookingActive(b, now)).reverse().slice(0, 10);
 
   return (
-    <Screen>
+    <Screen wide>
       <Header title="Мои брони" subtitle="Активные и прошлые" />
       <SectionTitle title="Активные" style={{ marginTop: 6 }} />
       {active.length ? (
-        active.map((b) => {
+        <Grid min={320} max={3}>{active.map((b) => {
           const going = new Date(b.start) <= now;
           return (
             <Card key={b.id} onPress={() => router.push(`/map/room/${b.roomId}`)} style={{ marginBottom: 12 }}>
@@ -40,7 +40,7 @@ export default function Bookings() {
               </View>
             </Card>
           );
-        })
+        })}</Grid>
       ) : (
         <EmptyState icon="bookmark" title="Активных броней нет" text="Найдите свободную аудиторию и займите слот." />
       )}

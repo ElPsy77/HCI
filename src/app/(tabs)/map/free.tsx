@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { DayPicker, TimeChips } from '../../../components/pickers';
-import { Card, Chip, Header, Label, Note, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
+import { Card, Chip, Header, Label, Note, Screen, SectionTitle, Segmented, Txt, Grid } from '../../../components/ui';
 import { freeRooms, gapsOn, roomFreeUntil } from '../../../data/model';
 import { mainFloors } from '../../../data/floors';
 import { at, fromMin, nowMin, plural, sameDay, startOfDay, toMin } from '../../../lib/time';
@@ -28,7 +28,7 @@ export default function FreeRooms() {
   const past = tab === 'time' && end.getTime() < now.getTime();
 
   return (
-    <Screen>
+    <Screen wide>
       <Header title="Свободные аудитории" subtitle="Главный корпус" />
       <Segmented
         value={tab}
@@ -74,7 +74,7 @@ export default function FreeRooms() {
           Это время уже прошло.
         </Txt>
       ) : (
-        list.map((id) => {
+        <Grid min={240} max={4} gap={10}>{list.map((id) => {
           const until = tab === 'now' ? roomFreeUntil(id, now, lessons, bookings) : undefined;
           return (
             <Card key={id} onPress={() => router.push(`/map/room/${id}`)} style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
@@ -91,7 +91,7 @@ export default function FreeRooms() {
               ) : null}
             </Card>
           );
-        })
+        })}</Grid>
       )}
       <View style={{ marginTop: 12 }}>
         <Note

@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { Card, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { Card, Header, Hint, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
 import { useTheme } from '../../../theme/theme';
 
 const now = [
@@ -20,7 +20,7 @@ const next = [
 export default function About() {
   const { c } = useTheme();
   return (
-    <Screen>
+    <Screen wide>
       <Header title="О проекте" subtitle="Orbis — помощник студента МУИТ" />
       <Card tone="primary" style={{ padding: 18 }}>
         <Txt size={22} weight="bold" color={c.onPrimary}>
@@ -42,6 +42,7 @@ export default function About() {
       </Card>
 
       <SectionTitle title="Что уже работает" />
+      <Grid min={300} max={3} gap={8}>
       {now.map(([t, d]) => (
         <Card key={t} style={{ marginBottom: 8 }}>
           <Txt size={14} weight="semibold">
@@ -52,6 +53,7 @@ export default function About() {
           </Txt>
         </Card>
       ))}
+      </Grid>
 
       <SectionTitle title="Ограничения MVP" />
       <Card tone="warning">

@@ -27,7 +27,7 @@ export default function EditContact() {
   const subjects = Array.from(new Set(lessons.map((l) => l.title)));
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title={ex ? 'Изменить контакт' : 'Новый контакт'} subtitle="Сохраняется на телефоне" />
       <Label>Кто это</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

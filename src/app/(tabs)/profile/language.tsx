@@ -13,7 +13,7 @@ export default function Language() {
   const goBack = useGoBack();
   const { c } = useTheme();
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Язык приложения" subtitle="Интерфейс MVP — на русском" />
       <Label>Языки</Label>
       {langs.map((l) => (

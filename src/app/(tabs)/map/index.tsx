@@ -6,11 +6,13 @@ import { FloorPlan } from '../../../components/FloorPlan';
 import { Button, Card, Chip, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
 import { mainFloors } from '../../../data/floors';
 import { roomBusy, roomInfo } from '../../../data/model';
+import { useLayout } from '../../../components/layout';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
 export default function MapScreen() {
   const { c } = useTheme();
+  const { wide } = useLayout();
   const params = useLocalSearchParams<{ room?: string; floor?: string; t?: string }>();
   const { lessons, bookings, now } = useStore();
   const [floorN, setFloorN] = useState(3);
@@ -32,7 +34,7 @@ export default function MapScreen() {
   };
 
   return (
-    <Screen>
+    <Screen wide={wide}>
       <Header
         back={false}
         title="Карта"
@@ -67,6 +69,8 @@ export default function MapScreen() {
             ))}
           </ScrollView>
 
+          <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' } : undefined}>
+          <View style={wide ? { flex: 1.7 } : undefined}>
           <FloorPlan floor={floor} selected={selected} onSelect={setSelected} />
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, flexWrap: 'wrap' }}>
@@ -83,8 +87,10 @@ export default function MapScreen() {
             {floor.note ?? `${roomsCount} аудиторий на этаже • нажмите на номер, чтобы открыть карточку`}
           </Hint>
 
+          </View>
+          <View style={wide ? { flex: 1 } : undefined}>
           {room && (
-            <Card style={{ marginTop: 14 }}>
+            <Card style={{ marginTop: wide ? 0 : 14 }}>
               <Txt size={11} weight="bold" color={c.primary} upper>
                 Аудитория • {room.floor} этаж
               </Txt>
@@ -103,17 +109,12 @@ export default function MapScreen() {
               </View>
             </Card>
           )}
+          {wide ? <MoreLinks /> : null}
+          </View>
+          </View>
       </>
 
-      <SectionTitle title="Ещё на карте" />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Button small variant="secondary" title="Места для учёбы" onPress={() => router.push('/map/places')} style={{ flex: 1 }} />
-        <Button small variant="secondary" title="Избранное" onPress={() => router.push('/map/favorites')} style={{ flex: 1 }} />
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        <Button small variant="secondary" title="Свободные" onPress={() => router.push('/map/free')} style={{ flex: 1 }} />
-        <Button small variant="secondary" title="Мои брони" onPress={() => router.push('/map/bookings')} style={{ flex: 1 }} />
-      </View>
+      {wide ? null : <MoreLinks />}
     </Screen>
   );
 }
@@ -127,5 +128,21 @@ function LegendDot({ color, label, border }: { color: string; label: string; bor
         {label}
       </Txt>
     </View>
+  );
+}
+
+function MoreLinks() {
+  return (
+    <>
+      <SectionTitle title="Ещё на карте" />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button small variant="secondary" title="Места для учёбы" onPress={() => router.push('/map/places')} style={{ flex: 1 }} />
+        <Button small variant="secondary" title="Избранное" onPress={() => router.push('/map/favorites')} style={{ flex: 1 }} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+        <Button small variant="secondary" title="Свободные" onPress={() => router.push('/map/free')} style={{ flex: 1 }} />
+        <Button small variant="secondary" title="Мои брони" onPress={() => router.push('/map/bookings')} style={{ flex: 1 }} />
+      </View>
+    </>
   );
 }

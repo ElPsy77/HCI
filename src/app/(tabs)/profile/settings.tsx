@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Dialog, Header, Hint, NumberBox, RowCard, Screen, SectionTitle } from '../../../components/ui';
+import { Button, Dialog, Header, Hint, NumberBox, RowCard, Screen, SectionTitle, Grid } from '../../../components/ui';
 import { useLogout } from '../../../components/useLogout';
 import { useStore } from '../../../state/store';
 
@@ -22,9 +22,11 @@ export default function Settings() {
   return (
     <Screen>
       <Header title="Настройки" />
+      <Grid min={320} max={2}>
       {items.map((it, i) => (
         <RowCard key={it.title} title={it.title} subtitle={it.subtitle} left={<NumberBox n={i + 1} />} onPress={() => router.push(it.href)} />
       ))}
+      </Grid>
 
       <SectionTitle title="Данные" />
       <RowCard title="Заполнить примером" subtitle="Расписание, дедлайны, бронь и контакты для демонстрации" icon="zap" tone="purple" onPress={() => setConfirm('demo')} />

@@ -1,28 +1,20 @@
 import type { ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useTheme } from '../theme/theme';
+import { useLayout } from './layout';
 
-/** Ширина «телефона» в браузере на десктопе. */
-export const WEB_MAX_WIDTH = 480;
-
-/**
- * В вебе на широком экране центрирует приложение колонкой шириной с телефон.
- * На iOS/Android просто отдаёт детей как есть.
- */
+/** Корневая обёртка: фон приложения на всю ширину окна (раскладку задают экраны и меню). */
 export function WebFrame({ children }: { children: ReactNode }) {
-  const { c, highContrast } = useTheme();
-  if (Platform.OS !== 'web') return <>{children}</>;
-  return (
-    <View style={{ flex: 1, backgroundColor: highContrast ? '#000' : '#DDE3EE', alignItems: 'center' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: WEB_MAX_WIDTH, backgroundColor: c.bg, overflow: 'hidden' }}>
-        {children}
-      </View>
-    </View>
-  );
+  const { c } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: c.bg }}>{children}</View>;
 }
 
-/** Ограничивает содержимое модального окна той же колонкой (Modal в вебе рендерится на всю ширину окна). */
+/**
+ * Колонка модального окна: на телефоне — вся ширина,
+ * на планшете и десктопе — по центру, не шире 520.
+ */
 export function ModalColumn({ children }: { children: ReactNode }) {
-  if (Platform.OS !== 'web') return <>{children}</>;
-  return <View style={{ flex: 1, width: '100%', maxWidth: WEB_MAX_WIDTH, alignSelf: 'center' }}>{children}</View>;
+  const { tablet } = useLayout();
+  if (!tablet) return <>{children}</>;
+  return <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center' }}>{children}</View>;
 }

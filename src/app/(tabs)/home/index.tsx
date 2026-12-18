@@ -3,9 +3,10 @@ import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { statusBadge } from '../../../components/domain';
-import { Badge, Card, Dialog, IconBox, IconName, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { Badge, Card, Dialog, IconBox, IconName, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
 import { BUILDING, kindLabel, lessonsOn, nextLesson, sortTasks, Task, taskDueLabel, taskStatus } from '../../../data/model';
 import { fullDate, greeting, inTime, plural, relDay, sameDay } from '../../../lib/time';
+import { useLayout } from '../../../components/layout';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -100,6 +101,7 @@ export default function Home() {
     return () => clearTimeout(id);
   }, [focused, active, now]);
 
+  const { compact, tablet } = useLayout();
   const startsIn = next ? Math.round((next.date.getTime() - now.getTime()) / 60000) : 0;
   const nextLabel = !next
     ? ''
@@ -110,16 +112,18 @@ export default function Home() {
         : `${relDay(next.date, now)}, ${next.lesson.start}`;
 
   return (
-    <Screen>
+    <Screen wide>
       <HomeTopBar />
 
-      <Txt size={28} weight="bold" style={{ marginTop: 26 }}>
+      <Txt size={compact ? 24 : tablet ? 32 : 28} weight="bold" style={{ marginTop: 26 }}>
         {greeting(now)}, {profile?.name ?? 'студент'}
       </Txt>
       <Txt size={14} color={c.secondary} style={{ marginTop: 6 }}>
         {fullDate(now)} • План на сегодня
       </Txt>
 
+      <Grid min={340} max={2} gap={16}>
+      <View>
       <SectionTitle title={next?.ongoing ? 'Сейчас' : 'Следующее занятие'} right="Расписание" onRight={() => router.push('/schedule')} />
       {next ? (
         <Card tone="primary" onPress={() => router.push(`/schedule/class/${next.lesson.id}`)} style={{ padding: 18 }} accessibilityLabel={`Следующее занятие ${next.lesson.title}`}>
@@ -172,6 +176,8 @@ export default function Home() {
         </Card>
       )}
 
+      </View>
+      <View>
       <SectionTitle title="Требует внимания" right="Все задачи" onRight={() => router.push('/tasks')} />
       {attention ? (
         <Card onPress={() => router.push(`/tasks/${attention.id}`)} accessibilityLabel={attention.title}>
@@ -199,6 +205,9 @@ export default function Home() {
           </View>
         </Card>
       )}
+
+      </View>
+      </Grid>
 
       <SectionTitle title="Быстрые действия" />
       <View style={{ flexDirection: 'row', gap: 8 }}>

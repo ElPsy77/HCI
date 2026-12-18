@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Card, Header, InfoTable, RowCard, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { Button, Card, Header, InfoTable, RowCard, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
 import { useLogout } from '../../../components/useLogout';
 import { bookingActive, lessonsOn, taskStatus } from '../../../data/model';
 import { useStore } from '../../../state/store';
@@ -31,7 +31,7 @@ export default function Profile() {
   const p = profile ?? { name: 'Студент', group: '—', studentId: '', program: '', course: 1 };
 
   return (
-    <Screen>
+    <Screen wide>
       <Header back={false} title="Профиль" right={<Button small variant="secondary" title="Настройки" onPress={() => router.push('/profile/settings')} />} />
       <Card tone="primary" style={{ padding: 18 }} onPress={() => router.push('/profile/edit')} accessibilityLabel="Изменить профиль">
         <Txt size={11} weight="bold" color={c.onPrimaryMuted} upper>
@@ -65,9 +65,11 @@ export default function Profile() {
       </View>
 
       <SectionTitle title="Связь с университетом" />
+      <Grid min={300} max={3}>
       <RowCard title="Контакты" subtitle={contacts.length ? `${contacts.length} в списке` : 'Преподаватели, куратор, деканат'} icon="users" onPress={() => router.push('/profile/contacts')} />
       <RowCard title="Обращения" subtitle={openRequests ? `Открыто: ${openRequests}` : 'Справки и запросы в деканат'} icon="file-text" onPress={() => router.push('/profile/requests')} />
       <RowCard title="О проекте" subtitle="Что умеет MVP и что дальше" icon="info" tone="purple" onPress={() => router.push('/profile/about')} />
+      </Grid>
 
       <Button title="Выйти" variant="secondary" style={{ marginTop: 24 }} onPress={ask} />
       {dialog}

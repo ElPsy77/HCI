@@ -34,7 +34,7 @@ export default function NewRequest() {
     .join('\n');
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Новое обращение" subtitle="Письмо уйдёт с вашей почты" />
       <Label>Тема</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

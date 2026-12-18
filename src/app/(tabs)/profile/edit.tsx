@@ -15,7 +15,7 @@ export default function EditProfile() {
   const ok = name.trim() && group.trim();
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Мой профиль" subtitle="Хранится только на этом телефоне" />
       <Label>Имя и фамилия</Label>
       <Input value={name} onChangeText={setName} placeholder="Как к вам обращаться" />

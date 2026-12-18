@@ -31,7 +31,7 @@ export default function NotificationSettings() {
   const set = (p: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...p }));
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title="Уведомления" subtitle="Настройте важные напоминания" />
       <Label>Перед занятием</Label>
       <Card style={{ paddingVertical: 4 }}>

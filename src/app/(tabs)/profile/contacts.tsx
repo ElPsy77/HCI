@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { IconButton } from '../../../components/IconButton';
-import { Button, Card, EmptyState, Header, Hint, Screen, Segmented, Txt } from '../../../components/ui';
+import { Button, Card, EmptyState, Header, Hint, Screen, Segmented, Txt, Grid } from '../../../components/ui';
 import { Contact, ContactRole, roleLabel } from '../../../data/model';
 import { call, mailto, telegram } from '../../../lib/links';
 import { useStore } from '../../../state/store';
@@ -35,7 +35,7 @@ export default function Contacts() {
   const list = contacts.filter((x) => tab === 'all' || x.role === tab || (tab === 'dean' && x.role === 'other'));
 
   return (
-    <Screen>
+    <Screen wide>
       <Header title="Контакты" subtitle="Преподаватели, куратор и деканат" right={<IconButton icon="plus" label="Добавить контакт" onPress={() => router.push('/profile/contact/edit')} />} />
       <Segmented
         value={tab}
@@ -49,7 +49,7 @@ export default function Contacts() {
       />
       <View style={{ height: 16 }} />
       {list.length ? (
-        list.map((p) => <ContactCard key={p.id} p={p} />)
+        <Grid min={320} max={3}>{list.map((p) => <ContactCard key={p.id} p={p} />)}</Grid>
       ) : (
         <>
           <EmptyState icon="users" title="Контактов пока нет" text="Добавьте почту или Telegram преподавателей и куратора — чтобы написать им в одно касание." />

@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { ComponentProps, ReactNode, useState } from 'react';
+import { Children, ComponentProps, createContext, ReactNode, useContext, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, useTheme } from '../theme/theme';
-import { ModalColumn } from './WebFrame';
+import { CONTENT_MAX, CONTENT_MAX_WIDE, useLayout } from './layout';
 import { useGoBack } from './useGoBack';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
@@ -113,27 +113,63 @@ type ScreenProps = {
   scroll?: boolean;
   footer?: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Экран с сетками карточек: на широких экранах колонка шире. */
+  wide?: boolean;
+  /** Форма: колонка уже, чтобы поля не растягивались. */
+  narrow?: boolean;
 };
 
-export function Screen({ children, scroll = true, footer, contentStyle }: ScreenProps) {
+const ContentWidthCtx = createContext(360);
+/** Ширина колонки контента текущего экрана (без отступов). */
+export const useContentWidth = () => useContext(ContentWidthCtx);
+
+export function Screen({ children, scroll = true, footer, contentStyle, wide, narrow }: ScreenProps) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, nav, padH, tablet } = useLayout();
+  const max = wide ? CONTENT_MAX_WIDE : narrow ? 560 : CONTENT_MAX;
+  const inner = Math.min(width - nav - padH * 2, max);
+  const column = (
+    <ContentWidthCtx.Provider value={inner}>
+      <View style={{ width: '100%', maxWidth: max, alignSelf: 'center' }}>{children}</View>
+    </ContentWidthCtx.Provider>
+  );
   const body = scroll ? (
     <ScrollView
-      contentContainerStyle={[{ paddingHorizontal: 24, paddingBottom: 32 }, contentStyle]}
+      contentContainerStyle={[{ paddingHorizontal: padH, paddingBottom: tablet ? 48 : 32, paddingTop: tablet ? 8 : 0 }, contentStyle]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
-      {children}
+      {column}
     </ScrollView>
   ) : (
-    <View style={[{ flex: 1, paddingHorizontal: 24 }, contentStyle]}>{children}</View>
+    <View style={[{ flex: 1, paddingHorizontal: padH }, contentStyle]}>{column}</View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: tablet ? Math.max(insets.top, 8) : insets.top }}>
       <A11yPill />
       <View style={{ flex: 1 }}>{body}</View>
       {footer}
+    </View>
+  );
+}
+
+/**
+ * Сетка карточек: на телефоне — одна колонка, на планшете и десктопе —
+ * столько колонок шириной от `min`, сколько помещается (не больше `max`).
+ */
+export function Grid({ children, min = 300, max = 3, gap = 12 }: { children: ReactNode; min?: number; max?: number; gap?: number }) {
+  const w = useContentWidth();
+  const cols = Math.max(1, Math.min(max, Math.floor((w + gap) / (min + gap))));
+  const items = Children.toArray(children).filter(Boolean);
+  if (cols === 1) return <>{items}</>;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -gap / 2 }}>
+      {items.map((ch, i) => (
+        <View key={i} style={{ width: `${100 / cols}%`, paddingHorizontal: gap / 2 }}>
+          {ch}
+        </View>
+      ))}
     </View>
   );
 }
@@ -148,6 +184,7 @@ type HeaderProps = {
 
 export function Header({ title, subtitle, back = true, right, below }: HeaderProps) {
   const { c } = useTheme();
+  const { compact, tablet } = useLayout();
   const goBack = useGoBack();
   return (
     <View style={{ marginTop: 6, marginBottom: 18 }}>
@@ -164,7 +201,7 @@ export function Header({ title, subtitle, back = true, right, below }: HeaderPro
           </Pressable>
         )}
         <View style={{ flex: 1 }}>
-          <Txt size={back ? 24 : 28} weight="bold" numberOfLines={2}>
+          <Txt size={compact ? (back ? 21 : 24) : tablet ? (back ? 28 : 32) : back ? 24 : 28} weight="bold" numberOfLines={2}>
             {title}
           </Txt>
         </View>
@@ -422,6 +459,8 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   const { c, highContrast } = useTheme();
+  const { compact } = useLayout();
+  const small = compact || options.length > 3;
   return (
     <View
       accessibilityRole="tablist"
@@ -443,6 +482,7 @@ export function Segmented<T extends string>({
             style={{
               flex: 1,
               height: 40,
+              paddingHorizontal: 4,
               borderRadius: 11,
               alignItems: 'center',
               justifyContent: 'center',
@@ -451,7 +491,7 @@ export function Segmented<T extends string>({
               borderColor: c.border,
             }}
           >
-            <Txt size={14} weight={active ? 'semibold' : 'medium'} color={active ? c.primary : c.secondary}>
+            <Txt size={small ? (compact ? 12 : 13) : 14} weight={active ? 'semibold' : 'medium'} color={active ? c.primary : c.secondary} numberOfLines={1}>
               {o.label}
             </Txt>
           </Pressable>
@@ -667,28 +707,36 @@ export function Select({
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  const { tablet } = useLayout();
+  // Телефон — шторка снизу; планшет и десктоп — окно по центру.
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <ModalColumn>
-      <Pressable style={{ flex: 1, backgroundColor: c.overlay }} onPress={onClose} accessibilityLabel="Закрыть" />
-      <View
-        style={{
-          backgroundColor: c.surface,
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          padding: 24,
-          paddingBottom: 24 + insets.bottom,
-          borderWidth: c.borderWidth,
-          borderColor: c.border,
-          maxHeight: '70%',
-        }}
-      >
-        <Txt size={18} weight="bold" style={{ marginBottom: 10 }}>
-          {title}
-        </Txt>
-        <ScrollView>{children}</ScrollView>
+    <Modal visible={visible} transparent animationType={tablet ? 'fade' : 'slide'} onRequestClose={onClose}>
+      <View style={{ flex: 1 }}>
+        <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} onPress={onClose} accessibilityLabel="Закрыть" />
+        <View
+          pointerEvents="box-none"
+          style={{ flex: 1, width: '100%', maxWidth: tablet ? 520 : undefined, alignSelf: 'center', justifyContent: tablet ? 'center' : 'flex-end', padding: tablet ? 24 : 0 }}
+        >
+          <View
+            style={{
+              backgroundColor: c.surface,
+              borderRadius: tablet ? 24 : 0,
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 24,
+              paddingBottom: tablet ? 24 : 24 + insets.bottom,
+              borderWidth: c.borderWidth,
+              borderColor: c.border,
+              maxHeight: tablet ? '80%' : '70%',
+            }}
+          >
+            <Txt size={18} weight="bold" style={{ marginBottom: 10 }}>
+              {title}
+            </Txt>
+            <ScrollView>{children}</ScrollView>
+          </View>
+        </View>
       </View>
-      </ModalColumn>
     </Modal>
   );
 }
@@ -714,9 +762,8 @@ export function Dialog({
   const { c } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <ModalColumn>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: c.overlay }]} onPress={onClose} />
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24 }} pointerEvents="box-none">
+      <View style={{ flex: 1, width: '100%', maxWidth: 460, alignSelf: 'center', justifyContent: 'center', padding: 24 }} pointerEvents="box-none">
         <View style={{ backgroundColor: c.surface, borderRadius: 24, padding: 20, borderWidth: c.borderWidth, borderColor: c.border }}>
           {icon ? <View style={{ marginBottom: 16 }}>{icon}</View> : null}
           <Txt size={20} weight="bold">
@@ -729,7 +776,6 @@ export function Dialog({
           <Button title={secondary.title} variant="secondary" onPress={secondary.onPress} style={{ marginTop: 12 }} />
         </View>
       </View>
-      </ModalColumn>
     </Modal>
   );
 }

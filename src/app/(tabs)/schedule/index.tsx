@@ -3,7 +3,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TimelineClass } from '../../../components/domain';
 import { IconButton } from '../../../components/IconButton';
-import { Button, Card, Header, Hint, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
+import { Button, Card, Header, Hint, Screen, SectionTitle, Segmented, Txt, Grid } from '../../../components/ui';
 import { ClassKind, lessonsOn } from '../../../data/model';
 import { addDays, dayMonth, dayMonthShort, plural, sameDay, toMin, WEEKDAYS_FULL, WEEKDAYS_SHORT, weekdayOf, mondayOf, nowMin } from '../../../lib/time';
 import { useStore } from '../../../state/store';
@@ -193,6 +193,7 @@ export default function Schedule() {
       ) : (
         <>
           <SectionTitle title="Неделя" right={weekLabel} />
+          <Grid min={260} max={2}>
           {days.map((d) => {
             const ls = lessonsOn(filtered, d);
             const today = sameDay(d, now);
@@ -222,6 +223,7 @@ export default function Schedule() {
               </Card>
             );
           })}
+          </Grid>
         </>
       )}
     </Screen>

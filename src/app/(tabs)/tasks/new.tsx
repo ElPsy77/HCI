@@ -34,7 +34,7 @@ export default function NewTask() {
   const ok = title.trim().length > 0 && subject.trim().length > 0 && !!due;
 
   return (
-    <Screen>
+    <Screen narrow>
       <Header title={existing ? 'Изменить дедлайн' : 'Новый дедлайн'} subtitle="Заполните данные задачи" />
       <Label>Название</Label>
       <Input value={title} onChangeText={setTitle} placeholder="Например, лабораторная работа №3" />
