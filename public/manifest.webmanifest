@@ -1,0 +1,16 @@
+{
+  "name": "Orbis — помощник студента",
+  "short_name": "Orbis",
+  "lang": "ru",
+  "start_url": "/HCI/",
+  "scope": "/HCI/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FB",
+  "theme_color": "#F5F7FB",
+  "icons": [
+    { "src": "/HCI/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/HCI/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/HCI/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
