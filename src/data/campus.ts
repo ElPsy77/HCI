@@ -1,6 +1,6 @@
-/** Реальные корпуса МУИТ (IITU) в Алматы. Координаты — по Яндекс Картам / 2ГИС, точность ~30 м. */
+/** Главный корпус МУИТ (IITU) в Алматы. Координаты — по Яндекс Картам / 2ГИС, точность ~30 м. */
 export type Building = {
-  id: 'manas' | 'baizak';
+  id: 'manas';
   name: string;
   short: string;
   address: string;
@@ -17,27 +17,9 @@ export const buildings: Building[] = [
     lat: 43.2347,
     lon: 76.9098,
   },
-  {
-    id: 'baizak',
-    name: 'Корпус на Байзакова',
-    short: 'Байзакова',
-    address: 'пр. Абая, 52в / ул. Байзакова, 291',
-    lat: 43.23837,
-    lon: 76.91395,
-  },
 ];
 
 export const findBuilding = (id: string) => buildings.find((b) => b.id === id);
-
-/** Расстояние по прямой в метрах. */
-export function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const R = 6371000;
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * rad;
-  const dLon = (b.lon - a.lon) * rad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 /** Ссылки «построить маршрут» от текущего местоположения до корпуса. */
 export function routeLinks(b: Building) {
@@ -47,3 +29,5 @@ export function routeLinks(b: Building) {
     { title: 'Google Maps', url: `https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lon}&travelmode=walking` },
   ];
 }
+
+export const mainBuilding = buildings[0];

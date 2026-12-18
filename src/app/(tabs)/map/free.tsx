@@ -13,7 +13,6 @@ export default function FreeRooms() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'now' | 'time'>(params.tab === 'time' ? 'time' : 'now');
-  const [building, setBuilding] = useState('Главный корпус');
   const [floor, setFloor] = useState('3 этаж');
   const [date, setDate] = useState('Сегодня, 14 октября');
   const [from, setFrom] = useState('11:50');
@@ -40,10 +39,8 @@ export default function FreeRooms() {
         </>
       ) : (
         <>
-          <Label>Корпус</Label>
-          <Select value={building} title="Корпус" options={['Главный корпус', 'Корпус на Байзакова']} onChange={setBuilding} />
           <Label>Этаж</Label>
-          <Select value={floor} title="Этаж" options={['2 этаж', '3 этаж', '4 этаж']} onChange={setFloor} />
+          <Select value={floor} title="Этаж" options={['1 этаж', '2 этаж', '3 этаж', '4 этаж', '5 этаж', '6 этаж', '7 этаж', '8 этаж', '9 этаж']} onChange={setFloor} />
           <Label>Дата</Label>
           <Select value={date} title="Дата" options={['Сегодня, 14 октября', 'Завтра, 15 октября', '16 октября']} onChange={setDate} />
           <Label>Временной слот</Label>

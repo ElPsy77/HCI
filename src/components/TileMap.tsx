@@ -146,7 +146,7 @@ export function TileMap({
         borderWidth: highContrast ? 2 : 0,
         borderColor: c.border,
       }}
-      accessibilityLabel="Карта корпусов МУИТ"
+      accessibilityLabel="Карта: корпус МУИТ"
     >
       <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} {...pan.panHandlers}>
         {tiles.map((t) => (
@@ -208,7 +208,7 @@ export function TileMap({
         <Pressable accessibilityRole="button" accessibilityLabel="Отдалить" onPress={() => zoom(-1)} style={ctrl}>
           <Feather name="minus" size={18} color={c.text} />
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Показать оба корпуса" onPress={reset} style={ctrl}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Показать корпус" onPress={reset} style={ctrl}>
           <Feather name="maximize" size={16} color={c.text} />
         </Pressable>
       </View>

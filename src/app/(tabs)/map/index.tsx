@@ -3,17 +3,13 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { FloorPlan } from '../../../components/FloorPlan';
-import { Button, Card, Chip, EmptyState, Header, Hint, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
-import { buildings } from '../../../data/campus';
+import { Button, Card, Chip, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
 import { mainFloors } from '../../../data/floors';
 import { roomInfo } from '../../../data/mock';
 import { useTheme } from '../../../theme/theme';
 
-type BuildingId = 'manas' | 'baizak';
-
 export default function MapScreen() {
   const { c } = useTheme();
-  const [building, setBuilding] = useState<BuildingId>('manas');
   const [floorN, setFloorN] = useState(3);
   const [selected, setSelected] = useState<string | undefined>('309');
   const floor = mainFloors.find((f) => f.n === floorN) ?? mainFloors[0];
@@ -43,37 +39,18 @@ export default function MapScreen() {
         }
       />
 
-      <Card onPress={() => router.push('/map/campus')} accessibilityLabel="Корпуса на карте города" style={{ marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Card onPress={() => router.push('/map/campus')} accessibilityLabel="Корпус на карте города" style={{ marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <Feather name="map-pin" size={20} color={c.onPrimarySoft} />
         </View>
         <View style={{ flex: 1 }}>
-          <Txt size={15} weight="semibold">Корпуса на карте города</Txt>
-          <Txt size={12} color={c.secondary} style={{ marginTop: 2 }}>Манаса 34/1 • Абая 52в / Байзакова 291</Txt>
+          <Txt size={15} weight="semibold">Корпус на карте города</Txt>
+          <Txt size={12} color={c.secondary} style={{ marginTop: 2 }}>ул. Манаса, 34/1 • маршрут в 2ГИС, Яндекс, Google</Txt>
         </View>
         <Feather name="chevron-right" size={20} color={c.secondary} />
       </Card>
 
-      <Segmented<BuildingId>
-        options={[
-          { value: 'manas', label: 'Главный' },
-          { value: 'baizak', label: 'Байзакова' },
-        ]}
-        value={building}
-        onChange={setBuilding}
-      />
-
-      {building === 'baizak' ? (
-        <View style={{ marginTop: 18 }}>
-          <EmptyState
-            icon="layers"
-            title="Плана пока нет"
-            text={`${buildings[1].name} — ${buildings[1].address}. Схемы этажей этого корпуса появятся позже.`}
-          />
-          <Button variant="soft" title="Показать на карте города" icon="map" onPress={() => router.push('/map/campus')} style={{ marginTop: 16 }} />
-        </View>
-      ) : (
-        <>
+      <>
           <SectionTitle title={`Главный корпус • ${floor.n} этаж`} right="Легенда" onRight={() => router.push('/map/legend')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }} accessibilityLabel="Этажи">
             {mainFloors.map((f) => (
@@ -114,8 +91,7 @@ export default function MapScreen() {
               </View>
             </Card>
           )}
-        </>
-      )}
+      </>
 
       <SectionTitle title="Ещё на карте" />
       <View style={{ flexDirection: 'row', gap: 8 }}>
