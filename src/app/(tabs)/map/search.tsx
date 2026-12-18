@@ -6,7 +6,7 @@ import { rooms } from '../../../data/mock';
 import { useTheme } from '../../../theme/theme';
 import { LegendList } from '../../../components/Legend';
 
-const recent = ['304', '207', 'cw3'];
+const recent = ['309', '207', 'cw3'];
 
 export default function RoomSearch() {
   const { c } = useTheme();

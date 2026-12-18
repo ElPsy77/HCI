@@ -1,99 +1,36 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Button, Card, Header, Hint, Screen, SectionTitle, Select, Txt } from '../../../components/ui';
+import { Pressable, ScrollView, View } from 'react-native';
+import { FloorPlan } from '../../../components/FloorPlan';
+import { Button, Card, Chip, EmptyState, Header, Hint, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
 import { buildings } from '../../../data/campus';
-import { findRoom } from '../../../data/mock';
+import { mainFloors } from '../../../data/floors';
+import { roomInfo } from '../../../data/mock';
 import { useTheme } from '../../../theme/theme';
 
-type Cell = { id: string; label: string; kind: 'room' | 'lift' | 'stairs' };
-const floors: Record<string, { top: Cell[]; bottom: Cell[] }> = {
-  '2 этаж': {
-    top: [
-      { id: '201', label: '201', kind: 'room' },
-      { id: '202', label: '202', kind: 'room' },
-      { id: '207', label: '207', kind: 'room' },
-      { id: 'lift', label: 'Лифт', kind: 'lift' },
-    ],
-    bottom: [
-      { id: 'stairs', label: 'Лестница', kind: 'stairs' },
-      { id: '218', label: '218', kind: 'room' },
-      { id: '219', label: '219', kind: 'room' },
-      { id: '220', label: '220', kind: 'room' },
-    ],
-  },
-  '3 этаж': {
-    top: [
-      { id: '301', label: '301', kind: 'room' },
-      { id: '302', label: '302', kind: 'room' },
-      { id: '303', label: '303', kind: 'room' },
-      { id: 'lift', label: 'Лифт', kind: 'lift' },
-    ],
-    bottom: [
-      { id: 'stairs', label: 'Лестница', kind: 'stairs' },
-      { id: '304', label: '304', kind: 'room' },
-      { id: '305', label: '305', kind: 'room' },
-      { id: '306', label: '306', kind: 'room' },
-    ],
-  },
-  '4 этаж': {
-    top: [
-      { id: '410', label: '410', kind: 'room' },
-      { id: '411', label: '411', kind: 'room' },
-      { id: '412', label: '412', kind: 'room' },
-      { id: 'lift', label: 'Лифт', kind: 'lift' },
-    ],
-    bottom: [
-      { id: 'stairs', label: 'Лестница', kind: 'stairs' },
-      { id: '413', label: '413', kind: 'room' },
-      { id: '414', label: '414', kind: 'room' },
-      { id: '415', label: '415', kind: 'room' },
-    ],
-  },
-};
+type BuildingId = 'manas' | 'baizak';
 
 export default function MapScreen() {
-  const { c, highContrast } = useTheme();
-  const [building, setBuilding] = useState(buildings[0].name);
-  const [floor, setFloor] = useState('3 этаж');
-  const [selected, setSelected] = useState('304');
-  const plan = floors[floor];
-  const room = findRoom(selected);
+  const { c } = useTheme();
+  const [building, setBuilding] = useState<BuildingId>('manas');
+  const [floorN, setFloorN] = useState(3);
+  const [selected, setSelected] = useState<string | undefined>('309');
+  const floor = mainFloors.find((f) => f.n === floorN) ?? mainFloors[0];
+  const room = selected ? roomInfo(selected) : undefined;
+  const roomsCount = floor.rooms.filter((r) => r.id).length;
 
-  const CellView = ({ cell }: { cell: Cell }) => {
-    const active = cell.id === selected;
-    const bg = active ? c.primary : cell.kind === 'lift' ? c.successSoft : cell.kind === 'stairs' ? c.primarySoft : c.surface;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={cell.kind === 'room' ? `Аудитория ${cell.label}` : cell.label}
-        disabled={cell.kind !== 'room'}
-        onPress={() => setSelected(cell.id)}
-        style={{
-          flex: 1,
-          height: 76,
-          borderRadius: 12,
-          backgroundColor: bg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: highContrast ? 2 : cell.kind === 'room' && !active ? 1 : 0,
-          borderColor: c.border,
-        }}
-      >
-        <Txt size={cell.kind === 'room' ? 14 : 11} weight={cell.kind === 'room' ? 'medium' : 'semibold'} color={active ? c.onPrimary : cell.kind === 'lift' ? c.success : c.text}>
-          {cell.label}
-        </Txt>
-      </Pressable>
-    );
+  const pickFloor = (n: number) => {
+    setFloorN(n);
+    const first = mainFloors.find((f) => f.n === n)?.rooms.find((r) => r.id);
+    setSelected(first?.id);
   };
 
   return (
     <Screen>
       <Header
         back={false}
-        title="Карта аудиторий"
+        title="Карта"
         right={
           <Pressable
             accessibilityRole="button"
@@ -105,7 +42,8 @@ export default function MapScreen() {
           </Pressable>
         }
       />
-      <Card onPress={() => router.push('/map/campus')} accessibilityLabel="Корпуса на карте города" style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+
+      <Card onPress={() => router.push('/map/campus')} accessibilityLabel="Корпуса на карте города" style={{ marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <Feather name="map-pin" size={20} color={c.onPrimarySoft} />
         </View>
@@ -115,48 +53,69 @@ export default function MapScreen() {
         </View>
         <Feather name="chevron-right" size={20} color={c.secondary} />
       </Card>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Select value={building} title="Корпус" options={buildings.map((b) => b.name)} onChange={setBuilding} style={{ flex: 2, minHeight: 44, borderRadius: 12 }} />
-        <Select value={floor} title="Этаж" options={Object.keys(floors)} onChange={(f) => { setFloor(f); setSelected(floors[f].bottom[1].id); }} style={{ flex: 1, minHeight: 44, borderRadius: 12 }} />
-      </View>
 
-      <SectionTitle title="Схема этажа" right="Легенда" onRight={() => router.push('/map/legend')} />
-      <View style={{ backgroundColor: highContrast ? '#000' : '#E8ECF3', borderRadius: 18, padding: 14, gap: 10, borderWidth: highContrast ? 2 : 0, borderColor: c.border }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {plan.top.map((cell) => (
-            <CellView key={cell.id} cell={cell} />
-          ))}
-        </View>
-        <View style={{ height: 70, borderRadius: 12, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center', borderWidth: highContrast ? 2 : 0, borderColor: c.border }}>
-          <Txt size={10} weight="bold" color={c.secondary} upper>
-            Коридор
-          </Txt>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {plan.bottom.map((cell) => (
-            <CellView key={cell.id} cell={cell} />
-          ))}
-        </View>
-      </View>
-      <Hint style={{ marginTop: 10 }}>Схема этажа условная — настоящие планы добавим позже</Hint>
+      <Segmented<BuildingId>
+        options={[
+          { value: 'manas', label: 'Главный' },
+          { value: 'baizak', label: 'Байзакова' },
+        ]}
+        value={building}
+        onChange={setBuilding}
+      />
 
-      <Card style={{ marginTop: 14 }}>
-        <Txt size={11} weight="bold" color={c.primary} upper>
-          Аудитория • {floor}
-        </Txt>
-        <Txt size={18} weight="bold" style={{ marginTop: 6 }}>
-          {room?.title ?? `Аудитория ${selected}`}
-        </Txt>
-        <Txt size={13} color={c.secondary} style={{ marginTop: 4 }}>
-          {building} • {room?.capacity ?? 30} мест
-        </Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
-          <Button small variant="soft" title="Подробнее ›" onPress={() => router.push(`/map/room/${selected}`)} style={{ minWidth: 120 }} />
-          <Txt size={12} color={c.secondary}>
-            {room?.status ?? 'Свободна'}
-          </Txt>
+      {building === 'baizak' ? (
+        <View style={{ marginTop: 18 }}>
+          <EmptyState
+            icon="layers"
+            title="Плана пока нет"
+            text={`${buildings[1].name} — ${buildings[1].address}. Схемы этажей этого корпуса появятся позже.`}
+          />
+          <Button variant="soft" title="Показать на карте города" icon="map" onPress={() => router.push('/map/campus')} style={{ marginTop: 16 }} />
         </View>
-      </Card>
+      ) : (
+        <>
+          <SectionTitle title={`Главный корпус • ${floor.n} этаж`} right="Легенда" onRight={() => router.push('/map/legend')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }} accessibilityLabel="Этажи">
+            {mainFloors.map((f) => (
+              <Chip key={f.n} label={`${f.n}`} active={f.n === floorN} onPress={() => pickFloor(f.n)} />
+            ))}
+          </ScrollView>
+
+          <FloorPlan floor={floor} selected={selected} onSelect={setSelected} />
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, flexWrap: 'wrap' }}>
+            <LegendDot color={c.primarySoft} border label="Аудитория" />
+            <LegendDot color={c.primary} label="Выбрана" />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: '#3B5CEB', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="stairs" size={12} color="#fff" />
+              </View>
+              <Txt size={12} color={c.secondary}>Лестница</Txt>
+            </View>
+          </View>
+          <Hint style={{ marginTop: 8 }}>
+            {floor.note ?? `${roomsCount} аудиторий на этаже • нажмите на номер, чтобы открыть карточку`}
+          </Hint>
+
+          {room && (
+            <Card style={{ marginTop: 14 }}>
+              <Txt size={11} weight="bold" color={c.primary} upper>
+                Аудитория • {room.floor} этаж
+              </Txt>
+              <Txt size={18} weight="bold" style={{ marginTop: 6 }}>
+                {room.title}
+              </Txt>
+              <Txt size={13} color={c.secondary} style={{ marginTop: 4 }}>
+                Главный корпус • {room.capacity} мест • {room.equipment.toLowerCase()}
+              </Txt>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+                <Button small variant="soft" title="Подробнее" onPress={() => router.push(`/map/room/${room.id}`)} style={{ flex: 1 }} />
+                <Button small title="Маршрут" icon="navigation" onPress={() => router.push(`/map/route?to=${room.id}`)} style={{ flex: 1 }} />
+              </View>
+            </Card>
+          )}
+        </>
+      )}
 
       <SectionTitle title="Ещё на карте" />
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -168,5 +127,17 @@ export default function MapScreen() {
         <Button small variant="secondary" title="Мои брони" onPress={() => router.push('/map/bookings')} style={{ flex: 1 }} />
       </View>
     </Screen>
+  );
+}
+
+function LegendDot({ color, label, border }: { color: string; label: string; border?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 16, height: 16, borderRadius: 4, backgroundColor: color, borderWidth: border ? 1 : 0, borderColor: '#C9D1E0' }} />
+      <Txt size={12} color={c.secondary}>
+        {label}
+      </Txt>
+    </View>
   );
 }

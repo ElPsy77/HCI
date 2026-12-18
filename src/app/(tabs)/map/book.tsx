@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Button, Card, Header, Label, Note, OptionPair, Radio, Screen, Txt } from '../../../components/ui';
-import { findRoom } from '../../../data/mock';
+import { roomInfo } from '../../../data/mock';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -12,7 +12,7 @@ export default function Book() {
   const { c } = useTheme();
   const { id, until } = useLocalSearchParams<{ id?: string; until?: string }>();
   const { addBooking } = useStore();
-  const room = findRoom(id ?? '305') ?? findRoom('305')!;
+  const room = roomInfo(id ?? '305');
   const [hours, setHours] = useState<1 | 2>(1);
   const [purpose, setPurpose] = useState(purposes[0]);
 

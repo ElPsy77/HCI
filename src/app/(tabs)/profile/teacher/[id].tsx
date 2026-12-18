@@ -44,7 +44,7 @@ export default function Teacher() {
         title="Найти кабинет"
         variant="secondary"
         style={{ marginTop: 12 }}
-        onPress={() => router.push(rooms.some((r) => r.id === officeRoom) ? `/map/room/${officeRoom}` : `/map/route?to=304`)}
+        onPress={() => router.push(rooms.some((r) => r.id === officeRoom) ? `/map/room/${officeRoom}` : `/map/route?to=309`)}
       />
     </Screen>
   );

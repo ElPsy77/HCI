@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Badge, Button, Card, EmptyState, Header, Screen, SectionTitle, Txt } from '../../../components/ui';
-import { findRoom } from '../../../data/mock';
+import { roomInfo } from '../../../data/mock';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -21,13 +21,13 @@ export default function Bookings() {
           <Card key={b.id} onPress={() => router.push(`/map/room/${b.roomId}`)} style={{ marginBottom: 12 }}>
             <Badge label="Подтверждена" tone="success" />
             <Txt size={16} weight="semibold" style={{ marginTop: 10 }}>
-              {findRoom(b.roomId)?.title}
+              {roomInfo(b.roomId).title}
             </Txt>
             <Txt size={12} color={c.secondary} style={{ marginTop: 6 }}>
               {b.date.replace(', 14 октября', '')} • {b.time}
             </Txt>
             <Txt size={11} color={c.secondary} style={{ marginTop: 6 }}>
-              {b.purpose} • {findRoom(b.roomId)?.floor} этаж
+              {b.purpose} • {roomInfo(b.roomId).floor} этаж
             </Txt>
           </Card>
         ))
@@ -44,7 +44,7 @@ export default function Bookings() {
             </View>
             <View style={{ flex: 1 }}>
               <Txt size={15} weight="semibold">
-                {findRoom(b.roomId)?.title}
+                {roomInfo(b.roomId).title}
               </Txt>
               <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
                 {b.date} • {b.time}

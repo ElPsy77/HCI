@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
-import { findRoom, routeSteps } from '../../../data/mock';
+import { roomInfo, routeSteps } from '../../../data/mock';
 import { useTheme } from '../../../theme/theme';
 
 export default function Navigation() {
   const { c } = useTheme();
   const { to } = useLocalSearchParams<{ to?: string }>();
-  const room = findRoom(to ?? '304') ?? findRoom('304')!;
+  const room = roomInfo(to ?? '309');
   const steps = routeSteps.map((s, i) =>
     i === routeSteps.length - 1 ? { ...s, title: room.title, heading: room.title } : i === 1 ? { ...s, title: `Поднимитесь на ${room.floor} этаж`, heading: `Поднимитесь на ${room.floor} этаж` } : s,
   );

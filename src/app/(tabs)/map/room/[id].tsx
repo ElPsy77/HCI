@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Button, Card, Header, InfoTable, Note, Screen, SectionTitle, Txt } from '../../../../components/ui';
-import { findRoom } from '../../../../data/mock';
+import { roomInfo } from '../../../../data/mock';
 import { useStore } from '../../../../state/store';
 import { useTheme } from '../../../../theme/theme';
 
@@ -10,7 +10,7 @@ export default function RoomCard() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { favorites, toggleFavorite } = useStore();
-  const room = findRoom(id) ?? findRoom('304')!;
+  const room = roomInfo(id ?? '309');
   const fav = favorites.includes(room.id);
   return (
     <Screen>

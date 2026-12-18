@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button, EmptyState, Gap, Header, InfoTable, Screen } from '../../../components/ui';
-import { findRoom } from '../../../data/mock';
+import { roomInfo } from '../../../data/mock';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -9,7 +9,7 @@ export default function Booked() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { bookings } = useStore();
   const b = bookings.find((x) => x.id === id) ?? bookings[0];
-  const room = findRoom(b?.roomId ?? '305');
+  const room = roomInfo(b?.roomId ?? '305');
 
   return (
     <Screen>

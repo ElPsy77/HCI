@@ -84,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [semester, setSemester] = useState('autumn');
   const [lang, setLang] = useState<LangId>('ru');
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [favorites, setFavorites] = useState<string[]>(['304', '207', 'cw3']);
+  const [favorites, setFavorites] = useState<string[]>(['309', '207', 'cw3']);
   const [bookings, setBookings] = useState<Booking[]>(initialBookings);
   const notices: Notice[] = initialNotices;
   const [readIds, setReadIds] = useState<string[]>([]);

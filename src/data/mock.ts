@@ -40,8 +40,8 @@ export const todayClasses: ClassItem[] = [
     teacher: 'А. Касенова',
     start: '10:00',
     end: '11:50',
-    room: 'Аудитория 304',
-    roomId: '304',
+    room: 'Аудитория 309',
+    roomId: '309',
     building: 'Главный корпус',
   },
   {
@@ -62,8 +62,8 @@ export const todayClasses: ClassItem[] = [
     teacher: 'Т. Нурланов',
     start: '15:00',
     end: '15:50',
-    room: 'Аудитория 412',
-    roomId: '412',
+    room: 'Аудитория 406',
+    roomId: '406',
     building: 'Главный корпус',
   },
 ];
@@ -93,7 +93,7 @@ export const weekdayName = (short: string) => weekdayNames[short] ?? short;
 export const classesByDay: Record<number, ClassItem[]> = {
   13: [
     { ...todayClasses[2], id: 'dm-13', start: '09:00', end: '10:50' },
-    { ...todayClasses[0], id: 'alg-13', title: 'Алгоритмы', kind: 'practice', teacher: 'Е. Жумабеков', start: '11:00', end: '12:50', room: 'Аудитория 306', roomId: '306' },
+    { ...todayClasses[0], id: 'alg-13', title: 'Алгоритмы', kind: 'practice', teacher: 'Е. Жумабеков', start: '11:00', end: '12:50', room: 'Аудитория 301', roomId: '301' },
   ],
   14: todayClasses,
   15: [
@@ -103,7 +103,7 @@ export const classesByDay: Record<number, ClassItem[]> = {
   16: [
     { ...todayClasses[1], id: 'db-16', start: '09:00', end: '10:50' },
     { ...todayClasses[0], id: 'ds-16', kind: 'seminar', start: '11:00', end: '11:50', room: 'Аудитория 305', roomId: '305' },
-    { ...todayClasses[0], id: 'rm-16', title: 'Методы исследования', teacher: 'Г. Омарова', start: '13:00', end: '14:50', room: 'Аудитория 412', roomId: '412' },
+    { ...todayClasses[0], id: 'rm-16', title: 'Методы исследования', teacher: 'Г. Омарова', start: '13:00', end: '14:50', room: 'Аудитория 406', roomId: '406' },
   ],
   17: [{ ...todayClasses[0], id: 'alg-17', title: 'Алгоритмы', kind: 'lab', teacher: 'Е. Жумабеков', start: '11:00', end: '12:50', room: 'Лаборатория 207', roomId: '207' }],
   18: [],
@@ -254,23 +254,41 @@ export const rooms: Room[] = [
   { id: '301', title: 'Аудитория 301', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 40, equipment: 'Проектор', amenities: 'Розетки', status: 'Свободна' },
   { id: '302', title: 'Аудитория 302', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 24, equipment: 'Доска', amenities: 'Розетки', status: 'Пара в 12:00' },
   { id: '303', title: 'Аудитория 303', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 28, equipment: 'Проектор', amenities: '—', status: 'Свободна' },
-  { id: '304', title: 'Аудитория 304', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 30, equipment: 'Проектор', amenities: 'Розетки', status: 'Пара в 10:00', next: 'Структуры данных • 10:00–11:50' },
+  { id: '309', title: 'Аудитория 309', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 30, equipment: 'Проектор', amenities: 'Розетки', status: 'Пара в 10:00', next: 'Структуры данных • 10:00–11:50' },
   { id: '305', title: 'Аудитория 305', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 20, equipment: 'Проектор', amenities: 'Розетки', status: 'Свободна до 13:00' },
-  { id: '306', title: 'Аудитория 306', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 24, equipment: 'Проектор', amenities: '—', status: 'Свободна до 12:30' },
   { id: '307', title: 'Аудитория 307', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 24, equipment: '—', amenities: 'Розетки', status: 'Свободна до 14:00' },
   { id: '310', title: 'Аудитория 310', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 18, equipment: '—', amenities: 'Розетки', status: 'Свободна до 11:30' },
   { id: '312', title: 'Аудитория 312', kind: 'room', building: 'Главный корпус', floor: 3, capacity: 16, equipment: 'Проектор', amenities: '—', status: 'Свободна до 13:30' },
-  { id: '412', title: 'Аудитория 412', kind: 'room', building: 'Главный корпус', floor: 4, capacity: 36, equipment: 'Проектор', amenities: 'Розетки', status: 'Пара в 15:00', next: 'Дискретная математика • 15:00–15:50' },
+  { id: '406', title: 'Аудитория 406', kind: 'room', building: 'Главный корпус', floor: 4, capacity: 36, equipment: 'Проектор', amenities: 'Розетки', status: 'Пара в 15:00', next: 'Дискретная математика • 15:00–15:50' },
   { id: '207', title: 'Лаборатория 207', kind: 'lab', building: 'Главный корпус', floor: 2, capacity: 20, equipment: 'Компьютеры', amenities: 'Розетки', status: 'Пара в 13:00', next: 'Базы данных • 13:00–14:50' },
-  { id: '218', title: 'Аудитория 218', kind: 'room', building: 'Главный корпус', floor: 2, capacity: 26, equipment: 'Проектор', amenities: 'Розетки', status: 'Свободна' },
+  { id: '210', title: 'Аудитория 210', kind: 'room', building: 'Главный корпус', floor: 2, capacity: 26, equipment: 'Проектор', amenities: 'Розетки', status: 'Свободна' },
   { id: 'cw3', title: 'Коворкинг на 3 этаже', kind: 'cowork', building: 'Главный корпус', floor: 3, capacity: 40, equipment: '—', amenities: 'Розетки, Wi‑Fi', status: 'Открыт до 21:00' },
 ];
 
 export const findRoom = (id: string) => rooms.find((r) => r.id === id);
 
+/** Карточка любой аудитории: из списка выше или собранная по номеру (для всех комнат с плана). */
+export function roomInfo(id: string): Room {
+  const known = findRoom(id);
+  if (known) return known;
+  const n = parseInt(id, 10);
+  const seed = Number.isNaN(n) ? 0 : n;
+  return {
+    id,
+    title: `Аудитория ${id}`,
+    kind: 'room',
+    building: 'Главный корпус',
+    floor: Number.isNaN(n) ? 1 : Math.floor(n / 100),
+    capacity: 18 + (seed % 5) * 6,
+    equipment: seed % 2 ? 'Проектор' : 'Доска',
+    amenities: seed % 3 ? 'Розетки' : '—',
+    status: 'Свободна',
+  };
+}
+
 export const freeNow = [
   { id: '305', until: '13:00', meta: '3 этаж • 20 мест • розетки' },
-  { id: '306', until: '12:30', meta: '3 этаж • 24 места • проектор' },
+  { id: '301', until: '12:30', meta: '3 этаж • 40 мест • проектор' },
   { id: '310', until: '11:30', meta: '3 этаж • 18 мест • розетки' },
 ];
 
@@ -281,7 +299,7 @@ export const freeAtTime = [
 ];
 
 export const studyPlaces = [
-  { id: 'cw3', title: 'Коворкинг на 3 этаже', meta: '3 этаж • рядом с ауд. 304', features: 'Розетки • беспроводной интернет' },
+  { id: 'cw3', title: 'Коворкинг на 3 этаже', meta: '3 этаж • рядом с ауд. 309', features: 'Розетки • беспроводной интернет' },
   { id: 'quiet', title: 'Тихая зона', meta: '2 этаж • рядом с библиотекой', features: 'Розетки • беспроводной интернет' },
   { id: 'rest', title: 'Зона отдыха', meta: '1 этаж • у главного входа', features: 'Беспроводной интернет' },
 ];
@@ -290,7 +308,7 @@ export const routeSteps = [
   { title: 'Дойдите до лифта', meta: 'Главный вход • 1 этаж', hint: 'От главного входа прямо по коридору', time: '1 этаж • около 1 минуты', heading: 'Идите к лифту' },
   { title: 'Поднимитесь на 3 этаж', meta: 'Лифт • переход между этажами', hint: 'Нажмите кнопку «3» в лифте', time: 'Лифт • около 1 минуты', heading: 'Поднимитесь на 3 этаж' },
   { title: 'Выйдите в коридор', meta: 'Поверните налево', hint: 'Из лифта поверните налево', time: '3 этаж • меньше минуты', heading: 'Выйдите в коридор' },
-  { title: 'Аудитория 304', meta: 'Дверь слева по коридору', hint: 'Дверь слева по коридору', time: '3 этаж • вы на месте', heading: 'Аудитория 304' },
+  { title: 'Аудитория 309', meta: 'Дверь слева по коридору', hint: 'Дверь слева по коридору', time: '3 этаж • вы на месте', heading: 'Аудитория 309' },
 ];
 
 export type Contact = {
@@ -307,9 +325,9 @@ export type Contact = {
 
 export const contacts: Contact[] = [
   { id: 'sadykova', name: 'М. Садыкова', role: 'teacher', subject: 'Базы данных', online: true, hours: 'до 17:00', dept: 'Кафедра информационных систем', office: 'Главный корпус • 206', quick: ['По лабораторной', 'Срок сдачи', 'Консультация'] },
-  { id: 'kasenova', name: 'А. Касенова', role: 'teacher', subject: 'Структуры данных', online: false, hours: '10:00–16:00', dept: 'Кафедра компьютерных наук', office: 'Главный корпус • 311', quick: ['По лекции', 'Срок сдачи', 'Консультация'] },
-  { id: 'zhumabekov', name: 'Е. Жумабеков', role: 'teacher', subject: 'Алгоритмы', online: false, hours: '10:00–18:00', dept: 'Кафедра компьютерных наук', office: 'Главный корпус • 315', quick: ['По практике', 'Срок сдачи', 'Консультация'] },
-  { id: 'imanova', name: 'Д. Иманова', role: 'curator', subject: 'Куратор группы SE-2201', online: true, hours: 'до 17:00', dept: 'Куратор группы SE-2201', office: 'Главный корпус • 102', quick: ['Группа', 'Расписание', 'Организация'] },
+  { id: 'kasenova', name: 'А. Касенова', role: 'teacher', subject: 'Структуры данных', online: false, hours: '10:00–16:00', dept: 'Кафедра компьютерных наук', office: 'Главный корпус • 605', quick: ['По лекции', 'Срок сдачи', 'Консультация'] },
+  { id: 'zhumabekov', name: 'Е. Жумабеков', role: 'teacher', subject: 'Алгоритмы', online: false, hours: '10:00–18:00', dept: 'Кафедра компьютерных наук', office: 'Главный корпус • 604', quick: ['По практике', 'Срок сдачи', 'Консультация'] },
+  { id: 'imanova', name: 'Д. Иманова', role: 'curator', subject: 'Куратор группы SE-2201', online: true, hours: 'до 17:00', dept: 'Куратор группы SE-2201', office: 'Главный корпус • 101', quick: ['Группа', 'Расписание', 'Организация'] },
 ];
 
 export const findContact = (id: string) => contacts.find((c) => c.id === id);
@@ -362,7 +380,7 @@ export type Booking = { id: string; roomId: string; date: string; time: string; 
 
 export const initialBookings: Booking[] = [
   { id: 'b-305', roomId: '305', date: 'Сегодня, 14 октября', time: '11:50 – 12:50', purpose: 'Самоподготовка', active: true },
-  { id: 'b-218', roomId: '218', date: '10 октября', time: '14:00 – 15:00', purpose: 'Самоподготовка', active: false },
+  { id: 'b-210', roomId: '210', date: '10 октября', time: '14:00 – 15:00', purpose: 'Самоподготовка', active: false },
   { id: 'b-207', roomId: '207', date: '6 октября', time: '12:00 – 13:00', purpose: 'Командная работа', active: false },
 ];
 

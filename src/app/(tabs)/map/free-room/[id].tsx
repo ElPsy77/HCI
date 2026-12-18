@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Button, Card, Header, Screen, SectionTitle, Txt } from '../../../../components/ui';
-import { findRoom, freeAtTime, freeNow } from '../../../../data/mock';
+import { roomInfo, freeAtTime, freeNow } from '../../../../data/mock';
 import { useTheme } from '../../../../theme/theme';
 
 export default function FreeRoom() {
   const { c, highContrast } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const room = findRoom(id) ?? findRoom('305')!;
+  const room = roomInfo(id);
   const until = [...freeNow, ...freeAtTime].find((r) => r.id === room.id)?.until ?? '13:00';
   // Полоса занятости 09:00–17:00.
   const start = 9 * 60;
