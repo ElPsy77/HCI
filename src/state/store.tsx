@@ -1,121 +1,111 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { demoBookings, demoContacts, demoLessons, demoRequests, demoTasks } from '../data/demo';
 import {
   Booking,
-  initialBookings,
-  initialChats,
-  initialNotices,
-  initialRequests,
-  initialTasks,
-  LangId,
-  Message,
+  buildNotices,
+  Contact,
+  Lesson,
   Notice,
-  Request,
-  student,
+  Profile,
+  RequestStatus,
+  roomBusy,
   Task,
-} from '../data/mock';
+  UniRequest,
+} from '../data/model';
+import { syncNotifications } from '../lib/notify';
+import { uid } from '../lib/time';
 
-type Settings = {
+export type Settings = {
   remindClass: boolean;
   remindMinutes: 15 | 30;
   remindDeadlines: boolean;
-  remindChanges: boolean;
-  theme: 'light' | 'dark' | 'system';
 };
 
-type Store = {
+type Data = {
+  profile: Profile | null;
+  lessons: Lesson[];
+  tasks: Task[];
+  bookings: Booking[];
+  contacts: Contact[];
+  requests: UniRequest[];
+  favorites: string[];
+  readIds: string[];
+  settings: Settings;
+};
+
+const empty: Data = {
+  profile: null,
+  lessons: [],
+  tasks: [],
+  bookings: [],
+  contacts: [],
+  requests: [],
+  favorites: [],
+  readIds: [],
+  settings: { remindClass: true, remindMinutes: 15, remindDeadlines: true },
+};
+
+type Store = Data & {
   ready: boolean;
   loggedIn: boolean;
-  login: (group: string) => void;
-  logout: () => void;
-  group: string;
-  setGroup: (g: string) => void;
-  semester: string;
-  setSemester: (s: string) => void;
-  lang: LangId;
-  setLang: (l: LangId) => void;
+  /** Текущее время; обновляется раз в минуту, чтобы статусы «сейчас/через N мин» были живыми. */
+  now: Date;
 
-  tasks: Task[];
+  createProfile: (p: Profile, withDemo: boolean) => void;
+  updateProfile: (p: Partial<Profile>) => void;
+  logout: () => void;
+  resetAll: () => void;
+  loadDemo: () => void;
+
+  saveLesson: (l: Omit<Lesson, 'id'> & { id?: string }) => void;
+  deleteLesson: (id: string) => void;
+
+  saveTask: (t: Omit<Task, 'id' | 'done' | 'subtasks'> & { id?: string }) => string;
   toggleTaskDone: (id: string) => void;
   toggleSubtask: (taskId: string, subId: string) => void;
-  addTask: (t: { title: string; subject: string; date: string; time: string; reminder: string }) => void;
+  addSubtask: (taskId: string, title: string) => void;
   deleteTask: (id: string) => void;
 
-  favorites: string[];
   toggleFavorite: (roomId: string) => void;
 
-  bookings: Booking[];
-  addBooking: (b: Omit<Booking, 'id' | 'active'>) => Booking;
+  /** Возвращает бронь или текст ошибки, если время занято. */
+  addBooking: (b: Omit<Booking, 'id'>) => Booking | string;
+  cancelBooking: (id: string) => void;
+
+  saveContact: (c: Omit<Contact, 'id'> & { id?: string }) => string;
+  deleteContact: (id: string) => void;
+
+  addRequest: (r: Omit<UniRequest, 'id' | 'createdAt' | 'status'>) => UniRequest;
+  setRequestStatus: (id: string, status: RequestStatus, note?: string) => void;
+  deleteRequest: (id: string) => void;
 
   notices: Notice[];
   unread: number;
   markAllRead: () => void;
 
-  chats: Record<string, Message[]>;
-  sendMessage: (contactId: string, text: string) => void;
-
-  requests: Request[];
-  addRequest: (title: string, to: string) => void;
-
-  settings: Settings;
   updateSettings: (p: Partial<Settings>) => void;
-
-  reminderShown: boolean;
-  setReminderShown: () => void;
-};
-
-const tagFor: Record<string, string> = {
-  'Методы исследования': 'Исследования',
-  'Взаимодействие человека и компьютера': 'Дизайн',
 };
 
 const Ctx = createContext<Store | null>(null);
-const KEY = 'orbis.store.v1';
-
-const nowTime = () => {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
+const KEY = 'orbis.mvp.v1';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [group, setGroup] = useState(student.group);
-  const [semester, setSemester] = useState('autumn');
-  const [lang, setLang] = useState<LangId>('ru');
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
-  const [favorites, setFavorites] = useState<string[]>(['309', '207', 'cw3']);
-  const [bookings, setBookings] = useState<Booking[]>(initialBookings);
-  const notices: Notice[] = initialNotices;
-  const [readIds, setReadIds] = useState<string[]>([]);
-  const [chats, setChats] = useState<Record<string, Message[]>>(initialChats);
-  const [requests, setRequests] = useState<Request[]>(initialRequests);
-  const [settings, setSettings] = useState<Settings>({
-    remindClass: true,
-    remindMinutes: 15,
-    remindDeadlines: true,
-    remindChanges: true,
-    theme: 'light',
-  });
-  const [reminderShown, setReminderShownState] = useState(false);
+  const [data, setData] = useState<Data>(empty);
+  const [now, setNow] = useState(() => new Date());
 
-  // Сохраняем данные между запусками, чтобы изменения не терялись.
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (!raw) return;
-        const s = JSON.parse(raw);
-        if (typeof s.loggedIn === 'boolean') setLoggedIn(s.loggedIn);
-        if (s.group) setGroup(s.group);
-        if (s.semester) setSemester(s.semester);
-        if (s.lang) setLang(s.lang);
-        if (Array.isArray(s.tasks)) setTasks(s.tasks);
-        if (Array.isArray(s.favorites)) setFavorites(s.favorites);
-        if (Array.isArray(s.bookings)) setBookings(s.bookings);
-        if (Array.isArray(s.readIds)) setReadIds(s.readIds);
-        if (s.chats) setChats(s.chats);
-        if (Array.isArray(s.requests)) setRequests(s.requests);
-        if (s.settings) setSettings((p) => ({ ...p, ...s.settings }));
+        const s = JSON.parse(raw) as Partial<Data>;
+        setData({ ...empty, ...s, settings: { ...empty.settings, ...s.settings } });
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -123,118 +113,125 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    AsyncStorage.setItem(
-      KEY,
-      JSON.stringify({ loggedIn, group, semester, lang, tasks, favorites, bookings, readIds, chats, requests, settings }),
-    ).catch(() => {});
-  }, [ready, loggedIn, group, semester, lang, tasks, favorites, bookings, readIds, chats, requests, settings]);
+    AsyncStorage.setItem(KEY, JSON.stringify(data)).catch(() => {});
+  }, [ready, data]);
 
-  const toggleTaskDone = useCallback((id: string) => {
-    setTasks((ts) =>
-      ts.map((t) =>
-        t.id === id
-          ? {
-              ...t,
-              done: !t.done,
-              doneLabel: !t.done ? '14 октября' : undefined,
-              subtasks: !t.done ? t.subtasks.map((s) => ({ ...s, done: true })) : t.subtasks,
-            }
-          : t,
-      ),
-    );
-  }, []);
+  // Пересоздаём локальные напоминания, когда меняются задачи, расписание или настройки.
+  useEffect(() => {
+    if (!ready || !data.profile) return;
+    syncNotifications({
+      tasks: data.tasks,
+      lessons: data.lessons,
+      remindDeadlines: data.settings.remindDeadlines,
+      remindClass: data.settings.remindClass,
+      remindMinutes: data.settings.remindMinutes,
+    });
+  }, [ready, data.profile, data.tasks, data.lessons, data.settings]);
 
-  const toggleSubtask = useCallback((taskId: string, subId: string) => {
-    setTasks((ts) =>
-      ts.map((t) =>
-        t.id === taskId ? { ...t, subtasks: t.subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s)) } : t,
-      ),
-    );
-  }, []);
+  const patch = useCallback((fn: (d: Data) => Partial<Data>) => setData((d) => ({ ...d, ...fn(d) })), []);
 
-  const addTask: Store['addTask'] = useCallback(({ title, subject, date, time, reminder }) => {
-    const isToday = date === 'Сегодня, 14 октября';
-    const shortDate = date.replace('Сегодня, ', '').replace(' октября', ' окт.');
-    setTasks((ts) => [
-      {
-        id: `t-${Date.now()}`,
-        title,
-        subject,
-        subjectTag: tagFor[subject] ?? subject,
-        description: 'Новая задача, добавленная вручную.',
-        dueLabel: isToday ? `Сегодня, ${time}` : `${shortDate}, ${time}`,
-        dueDate: `${date.replace('Сегодня, ', '')} • ${time}`,
-        status: isToday ? 'today' : 'upcoming',
-        done: false,
-        subtasks: [],
-        reminder,
-      },
-      ...ts,
-    ]);
-  }, []);
+  const notices = useMemo(() => buildNotices(data, now), [data, now]);
 
-  const deleteTask = useCallback((id: string) => setTasks((ts) => ts.filter((t) => t.id !== id)), []);
-
-  const toggleFavorite = useCallback(
-    (roomId: string) => setFavorites((f) => (f.includes(roomId) ? f.filter((x) => x !== roomId) : [...f, roomId])),
-    [],
-  );
-
-  const addBooking: Store['addBooking'] = useCallback((b) => {
-    const booking: Booking = { ...b, id: `b-${Date.now()}`, active: true };
-    setBookings((bs) => [booking, ...bs]);
-    return booking;
-  }, []);
-
-  const sendMessage = useCallback((contactId: string, text: string) => {
-    setChats((c) => ({
-      ...c,
-      [contactId]: [...(c[contactId] ?? []), { id: String(Date.now()), mine: true, text, time: nowTime() }],
-    }));
-  }, []);
-
-  const addRequest = useCallback((title: string, to: string) => {
-    setRequests((r) => [{ id: `r-${Date.now()}`, title, to, date: `сегодня, ${nowTime()}`, status: 'sent' }, ...r]);
-  }, []);
-
-  const value = useMemo<Store>(
-    () => ({
+  const value = useMemo<Store>(() => {
+    const demo = () => ({
+      lessons: demoLessons(),
+      tasks: demoTasks(),
+      bookings: demoBookings(),
+      contacts: demoContacts(),
+      requests: demoRequests(),
+      favorites: ['309', '207', 'cw3'],
+    });
+    return {
+      ...data,
       ready,
-      loggedIn,
-      login: (g: string) => {
-        setGroup(g);
-        setLoggedIn(true);
+      loggedIn: !!data.profile,
+      now,
+
+      createProfile: (p, withDemo) => setData({ ...empty, profile: p, settings: data.settings, ...(withDemo ? demo() : {}) }),
+      updateProfile: (p) => patch((d) => ({ profile: d.profile ? { ...d.profile, ...p } : null })),
+      logout: () => patch(() => ({ profile: null })),
+      resetAll: () => setData(empty),
+      loadDemo: () => patch(() => demo()),
+
+      saveLesson: (l) =>
+        patch((d) => {
+          if (l.id) return { lessons: d.lessons.map((x) => (x.id === l.id ? { ...x, ...l, id: x.id } : x)) };
+          return { lessons: [...d.lessons, { ...l, id: uid('ls') }] };
+        }),
+      deleteLesson: (id) => patch((d) => ({ lessons: d.lessons.filter((x) => x.id !== id) })),
+
+      saveTask: (t) => {
+        const id = t.id ?? uid('t');
+        patch((d) =>
+          t.id
+            ? { tasks: d.tasks.map((x) => (x.id === t.id ? { ...x, ...t, id: x.id } : x)) }
+            : { tasks: [{ ...t, id, done: false, subtasks: [] }, ...d.tasks] },
+        );
+        return id;
       },
-      logout: () => setLoggedIn(false),
-      group,
-      setGroup,
-      semester,
-      setSemester,
-      lang,
-      setLang,
-      tasks,
-      toggleTaskDone,
-      toggleSubtask,
-      addTask,
-      deleteTask,
-      favorites,
-      toggleFavorite,
-      bookings,
-      addBooking,
+      toggleTaskDone: (id) =>
+        patch((d) => ({
+          tasks: d.tasks.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  done: !t.done,
+                  doneAt: !t.done ? new Date().toISOString() : undefined,
+                  subtasks: !t.done ? t.subtasks.map((s) => ({ ...s, done: true })) : t.subtasks,
+                }
+              : t,
+          ),
+        })),
+      toggleSubtask: (taskId, subId) =>
+        patch((d) => ({
+          tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.map((s) => (s.id === subId ? { ...s, done: !s.done } : s)) } : t)),
+        })),
+      addSubtask: (taskId, title) =>
+        patch((d) => ({
+          tasks: d.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid('s'), title, done: false }] } : t)),
+        })),
+      deleteTask: (id) => patch((d) => ({ tasks: d.tasks.filter((t) => t.id !== id) })),
+
+      toggleFavorite: (roomId) =>
+        patch((d) => ({ favorites: d.favorites.includes(roomId) ? d.favorites.filter((x) => x !== roomId) : [...d.favorites, roomId] })),
+
+      addBooking: (b) => {
+        const start = new Date(b.start);
+        const end = new Date(b.end);
+        if (start.getTime() < Date.now() - 5 * 60000) return 'Это время уже прошло';
+        const mine = data.bookings.find((x) => new Date(x.start).getTime() < end.getTime() && start.getTime() < new Date(x.end).getTime());
+        if (mine) return `У вас уже есть бронь в это время: ауд. ${mine.roomId}`;
+        const busy = roomBusy(b.roomId, start, end, data.lessons, []);
+        if (busy.busy) return `В это время в аудитории занятие: ${busy.reason}`;
+        const booking = { ...b, id: uid('b') };
+        patch((d) => ({ bookings: [booking, ...d.bookings] }));
+        return booking;
+      },
+      cancelBooking: (id) => patch((d) => ({ bookings: d.bookings.filter((b) => b.id !== id) })),
+
+      saveContact: (c) => {
+        const id = c.id ?? uid('c');
+        patch((d) => (c.id ? { contacts: d.contacts.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) } : { contacts: [...d.contacts, { ...c, id }] }));
+        return id;
+      },
+      deleteContact: (id) => patch((d) => ({ contacts: d.contacts.filter((x) => x.id !== id) })),
+
+      addRequest: (r) => {
+        const req: UniRequest = { ...r, id: uid('r'), createdAt: new Date().toISOString(), status: 'sent' };
+        patch((d) => ({ requests: [req, ...d.requests] }));
+        return req;
+      },
+      setRequestStatus: (id, status, note) =>
+        patch((d) => ({ requests: d.requests.map((r) => (r.id === id ? { ...r, status, note: note ?? r.note } : r)) })),
+      deleteRequest: (id) => patch((d) => ({ requests: d.requests.filter((r) => r.id !== id) })),
+
       notices,
-      unread: notices.filter((n) => n.section === 'today' && !readIds.includes(n.id)).length,
-      markAllRead: () => setReadIds(notices.map((n) => n.id)),
-      chats,
-      sendMessage,
-      requests,
-      addRequest,
-      settings,
-      updateSettings: (p) => setSettings((s) => ({ ...s, ...p })),
-      reminderShown,
-      setReminderShown: () => setReminderShownState(true),
-    }),
-    [ready, loggedIn, group, semester, lang, tasks, favorites, bookings, notices, readIds, chats, requests, settings, reminderShown, toggleTaskDone, toggleSubtask, addTask, deleteTask, toggleFavorite, addBooking, sendMessage, addRequest],
-  );
+      unread: notices.filter((n) => !data.readIds.includes(n.id)).length,
+      markAllRead: () => patch(() => ({ readIds: notices.map((n) => n.id) })),
+
+      updateSettings: (p) => patch((d) => ({ settings: { ...d.settings, ...p } })),
+    };
+  }, [data, ready, now, notices, patch]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -244,4 +241,3 @@ export function useStore() {
   if (!v) throw new Error('useStore outside StoreProvider');
   return v;
 }
-

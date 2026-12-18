@@ -1,21 +1,22 @@
 import { router } from 'expo-router';
-import { Button, Header, NumberBox, RowCard, Screen, SectionTitle } from '../../../components/ui';
+import { useState } from 'react';
+import { Button, Dialog, Header, Hint, NumberBox, RowCard, Screen, SectionTitle } from '../../../components/ui';
 import { useLogout } from '../../../components/useLogout';
-import { languages, semesters } from '../../../data/mock';
 import { useStore } from '../../../state/store';
 
 export default function Settings() {
-  const { group, semester, lang } = useStore();
+  const { settings, loadDemo, resetAll, lessons, tasks } = useStore();
   const { ask, dialog } = useLogout();
-  const sem = semesters.find((s) => s.id === semester)?.title.toLowerCase() ?? 'осенний семестр';
+  const [confirm, setConfirm] = useState<'demo' | 'reset'>();
+  const notif = [settings.remindClass ? `пары за ${settings.remindMinutes} мин` : '', settings.remindDeadlines ? 'дедлайны' : ''].filter(Boolean).join(', ') || 'выключены';
   const items = [
-    { title: 'Уведомления', subtitle: 'Пары, дедлайны и замены', href: '/profile/notifications' },
+    { title: 'Мой профиль', subtitle: 'Имя, группа, курс', href: '/profile/edit' },
+    { title: 'Уведомления', subtitle: `Напоминания: ${notif}`, href: '/profile/notifications' },
     { title: 'Доступность', subtitle: 'Режим для слабовидящих, размер текста', href: '/profile/accessibility' },
-    { title: 'Язык приложения', subtitle: languages.map((l) => (l.id === lang ? `${l.title} ✓` : l.title)).join(', '), href: '/profile/language' },
-    { title: 'Группа и семестр', subtitle: `${group} • ${sem}`, href: '/profile/group' },
-    { title: 'Центр связи', subtitle: 'Преподаватели, куратор, деканат', href: '/profile/contacts' },
+    { title: 'Язык приложения', subtitle: 'Русский', href: '/profile/language' },
+    { title: 'Контакты', subtitle: 'Преподаватели, куратор, деканат', href: '/profile/contacts' },
     { title: 'Справка и гид', subtitle: 'Как пользоваться приложением', href: '/profile/help' },
-    { title: 'О приложении', subtitle: 'Версия и отзыв', href: '/profile/about' },
+    { title: 'О проекте', subtitle: 'Возможности MVP и план развития', href: '/profile/about' },
   ];
 
   return (
@@ -24,14 +25,45 @@ export default function Settings() {
       {items.map((it, i) => (
         <RowCard key={it.title} title={it.title} subtitle={it.subtitle} left={<NumberBox n={i + 1} />} onPress={() => router.push(it.href)} />
       ))}
-      <Button title="Выйти из аккаунта" variant="secondary" style={{ marginTop: 6 }} onPress={ask} />
 
-      <SectionTitle title="Демо-состояния экранов" />
-      <RowCard title="Главная — пустое состояние" subtitle="День без пар и срочных задач" icon="sun" onPress={() => router.push('/home/empty')} />
-      <RowCard title="Нет сети, учебный день завершён" subtitle="Офлайн-режим главной" icon="wifi-off" tone="warning" onPress={() => router.push('/home/offline')} />
-      <RowCard title="Нет свободных аудиторий" subtitle="Поиск на 4 этаже" icon="search" onPress={() => router.push('/map/no-free')} />
-      <RowCard title="Нет активных обращений" subtitle="Пустой список диалогов" icon="message-square" onPress={() => router.push('/profile/no-requests')} />
+      <SectionTitle title="Данные" />
+      <RowCard title="Заполнить примером" subtitle="Расписание, дедлайны, бронь и контакты для демонстрации" icon="zap" tone="purple" onPress={() => setConfirm('demo')} />
+      <RowCard title="Стереть все данные" subtitle="Профиль, расписание, задачи, брони, контакты" icon="trash-2" tone="danger" onPress={() => setConfirm('reset')} />
+      <Hint>Все данные хранятся только на этом устройстве.</Hint>
+      <Button title="Выйти" variant="secondary" style={{ marginTop: 18 }} onPress={ask} />
       {dialog}
+
+      <Dialog
+        visible={confirm === 'demo'}
+        onClose={() => setConfirm(undefined)}
+        title="Заполнить примером?"
+        text={lessons.length || tasks.length ? 'Ваши текущие пары, задачи, брони и контакты будут заменены примером. Профиль останется.' : 'Добавим пример расписания, дедлайнов, брони и контактов — удобно для показа.'}
+        primary={{
+          title: 'Заполнить',
+          onPress: () => {
+            setConfirm(undefined);
+            loadDemo();
+            router.navigate('/home');
+          },
+        }}
+        secondary={{ title: 'Отмена', onPress: () => setConfirm(undefined) }}
+      />
+      <Dialog
+        visible={confirm === 'reset'}
+        onClose={() => setConfirm(undefined)}
+        title="Стереть все данные?"
+        text="Будут удалены профиль, расписание, задачи, брони, контакты и обращения. Отменить нельзя."
+        primary={{
+          title: 'Стереть',
+          variant: 'danger',
+          onPress: () => {
+            setConfirm(undefined);
+            resetAll();
+            router.replace('/login');
+          },
+        }}
+        secondary={{ title: 'Отмена', onPress: () => setConfirm(undefined) }}
+      />
     </Screen>
   );
 }

@@ -1,26 +1,35 @@
-import { Feather } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { FreeRoomCard } from '../../../components/FreeRoomCard';
-import { Button, Header, Label, Note, Screen, SectionTitle, Segmented, Select, Txt } from '../../../components/ui';
-import { freeNow } from '../../../data/mock';
+import { DayPicker, TimeChips } from '../../../components/pickers';
+import { Card, Chip, Header, Label, Note, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
+import { freeRooms, gapsOn, roomFreeUntil } from '../../../data/model';
+import { mainFloors } from '../../../data/floors';
+import { at, fromMin, nowMin, plural, sameDay, startOfDay, toMin } from '../../../lib/time';
+import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
-const slots = ['09:00', '10:00', '11:00', '11:50', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+const floors = mainFloors.map((f) => f.n);
+const slots = Array.from({ length: 13 }, (_, i) => fromMin(8 * 60 + i * 60));
 
 export default function FreeRooms() {
   const { c } = useTheme();
-  const params = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<'now' | 'time'>(params.tab === 'time' ? 'time' : 'now');
-  const [floor, setFloor] = useState('3 этаж');
-  const [date, setDate] = useState('Сегодня, 14 октября');
-  const [from, setFrom] = useState('11:50');
-  const [to, setTo] = useState('13:00');
+  const { lessons, bookings, now } = useStore();
+  const [tab, setTab] = useState<'now' | 'time'>('now');
+  const [floor, setFloor] = useState(3);
+  const [day, setDay] = useState(startOfDay(now));
+  const gap = gapsOn(lessons, now).find((g) => toMin(g.to) > nowMin(now));
+  const [from, setFrom] = useState(gap?.from ?? fromMin(Math.min(19 * 60, (Math.floor(nowMin(now) / 60) + 1) * 60)));
+  const [hours, setHours] = useState(1);
+
+  const start = tab === 'now' ? now : at(day, from);
+  const end = new Date(start.getTime() + (tab === 'now' ? 60000 : hours * 3600000));
+  const list = freeRooms(start, end, lessons, bookings, floor);
+  const past = tab === 'time' && end.getTime() < now.getTime();
 
   return (
     <Screen>
-      <Header title={tab === 'now' ? 'Свободны сейчас' : 'Свободные аудитории'} subtitle={tab === 'now' ? 'Главный корпус • 3 этаж' : 'Подберите место для учёбы'} />
+      <Header title="Свободные аудитории" subtitle="Главный корпус" />
       <Segmented
         value={tab}
         onChange={setTab}
@@ -29,43 +38,67 @@ export default function FreeRooms() {
           { value: 'time', label: 'На время' },
         ]}
       />
-      {tab === 'now' ? (
+      <Label>Этаж</Label>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {floors.map((f) => (
+          <Chip key={f} label={`${f}`} active={floor === f} onPress={() => setFloor(f)} />
+        ))}
+      </View>
+
+      {tab === 'time' ? (
         <>
-          <SectionTitle title="Доступно сейчас" right={`${freeNow.length} аудитории`} />
-          {freeNow.map((r) => (
-            <FreeRoomCard key={r.id} {...r} />
-          ))}
-          <Button title="Изменить фильтры" variant="secondary" style={{ marginTop: 18 }} onPress={() => setTab('time')} />
+          <Label>День</Label>
+          <DayPicker value={day} onChange={setDay} from={now} />
+          <Label>С</Label>
+          <TimeChips value={from} onChange={setFrom} options={gap && sameDay(day, now) ? Array.from(new Set([gap.from, ...slots])) : slots} />
+          <Label>На сколько</Label>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {[1, 2, 3].map((h) => (
+              <Chip key={h} label={`${h} ч`} active={hours === h} onPress={() => setHours(h)} />
+            ))}
+          </View>
+          {gap && sameDay(day, now) ? (
+            <View style={{ marginTop: 16 }}>
+              <Note tone="success" title="Ваше окно сегодня" text={`${gap.from} – ${gap.to}`} />
+            </View>
+          ) : null}
         </>
+      ) : null}
+
+      <SectionTitle
+        title={tab === 'now' ? `Не заняты вами сейчас • ${floor} этаж` : `${fromMin(toMin(from))}–${fromMin(toMin(from) + hours * 60)} • ${floor} этаж`}
+        right={`${list.length} ${plural(list.length, ['аудитория', 'аудитории', 'аудиторий'])}`}
+      />
+      {past ? (
+        <Txt size={13} color={c.secondary}>
+          Это время уже прошло.
+        </Txt>
       ) : (
-        <>
-          <Label>Этаж</Label>
-          <Select value={floor} title="Этаж" options={['1 этаж', '2 этаж', '3 этаж', '4 этаж', '5 этаж', '6 этаж', '7 этаж', '8 этаж', '9 этаж']} onChange={setFloor} />
-          <Label>Дата</Label>
-          <Select value={date} title="Дата" options={['Сегодня, 14 октября', 'Завтра, 15 октября', '16 октября']} onChange={setDate} />
-          <Label>Временной слот</Label>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Select value={from} title="Начало" icon="clock" options={slots} onChange={setFrom} style={{ flex: 1 }} />
-            <Select value={to} title="Конец" icon="clock" options={slots.filter((s) => s > from)} onChange={setTo} style={{ flex: 1 }} />
-          </View>
-          <View style={{ marginTop: 18 }}>
-            <Note tone="success" title="Ваше окно между парами" text="1 ч 10 мин • сегодня" />
-          </View>
-          <Button
-            title="Найти аудитории"
-            style={{ marginTop: 24 }}
-            onPress={() =>
-              router.push({
-                pathname: floor === '4 этаж' ? '/map/no-free' : '/map/free-time',
-                params: { from, to, floor, date },
-              })
-            }
-          />
-          <Txt size={11} color={c.secondary} style={{ marginTop: 12 }}>
-            <Feather name="info" size={11} color={c.secondary} /> На 4 этаже в это время все аудитории заняты.
-          </Txt>
-        </>
+        list.map((id) => {
+          const until = tab === 'now' ? roomFreeUntil(id, now, lessons, bookings) : undefined;
+          return (
+            <Card key={id} onPress={() => router.push(`/map/room/${id}`)} style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Txt size={15} weight="semibold">
+                  Аудитория {id}
+                </Txt>
+                <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
+                  {until !== undefined ? `до ${fromMin(until)} — дальше ваша пара/бронь` : `${floor} этаж`}
+                </Txt>
+              </View>
+              {tab === 'time' ? (
+                <Chip label="Бронь" onPress={() => router.push({ pathname: '/map/book', params: { id, date: day.toISOString(), start: from } })} />
+              ) : null}
+            </Card>
+          );
+        })
       )}
+      <View style={{ marginTop: 12 }}>
+        <Note
+          title="Почему «не заняты вами»"
+          text="MVP работает без сервера и знает только ваше расписание и брони. Реальную загрузку аудиторий (другие группы, мероприятия) покажет версия с интеграцией в систему университета."
+        />
+      </View>
     </Screen>
   );
 }

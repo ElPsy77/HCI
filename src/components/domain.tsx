@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { ClassItem, ClassKind, kindLabel, Task } from '../data/mock';
+import { ClassKind, kindLabel, Lesson, Task, taskDueLabel, taskStatus } from '../data/model';
+import { dayMonth } from '../lib/time';
+import { useStore } from '../state/store';
 import { useTheme } from '../theme/theme';
 import { Badge, Button, Card, Chevron, Txt } from './ui';
 
@@ -11,7 +13,7 @@ export function useKindColor(kind: ClassKind) {
 }
 
 /** Карточка занятия на временной шкале расписания. */
-export function TimelineClass({ item, first }: { item: ClassItem; first?: boolean }) {
+export function TimelineClass({ item, first }: { item: Lesson; first?: boolean }) {
   const { c } = useTheme();
   const color = useKindColor(item.kind);
   return (
@@ -33,14 +35,14 @@ export function TimelineClass({ item, first }: { item: ClassItem; first?: boolea
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
                 <Feather name="map-pin" size={15} color={c.text} />
                 <Txt size={13} weight="medium" style={{ marginLeft: 6, flex: 1 }}>
-                  {item.room}
+                  Аудитория {item.roomId}
                 </Txt>
                 <Button small variant="soft" title="Маршрут" icon="arrow-right" onPress={() => router.push(`/map/route?to=${item.roomId}`)} />
               </View>
             </>
           ) : (
             <Txt size={13} color={c.secondary} style={{ marginTop: 6 }}>
-              {item.start} – {item.end} • {item.room}
+              {item.start} – {item.end} • ауд. {item.roomId}
             </Txt>
           )}
         </View>
@@ -49,10 +51,11 @@ export function TimelineClass({ item, first }: { item: ClassItem; first?: boolea
   );
 }
 
-export function statusBadge(t: Task): { label: string; tone: 'danger' | 'warning' | 'primary' | 'success' } {
-  if (t.done) return { label: 'Сдано', tone: 'success' };
-  if (t.status === 'overdue') return { label: 'Просрочено', tone: 'danger' };
-  if (t.status === 'today') return { label: 'Сдать сегодня', tone: 'warning' };
+export function statusBadge(t: Task, now = new Date()): { label: string; tone: 'danger' | 'warning' | 'primary' | 'success' } {
+  const st = taskStatus(t, now);
+  if (st === 'done') return { label: 'Сдано', tone: 'success' };
+  if (st === 'overdue') return { label: 'Просрочено', tone: 'danger' };
+  if (st === 'today') return { label: 'Сдать сегодня', tone: 'warning' };
   return { label: 'Предстоит', tone: 'primary' };
 }
 
@@ -84,7 +87,8 @@ function RoundCheck({ done, onPress }: { done: boolean; onPress: () => void }) {
 
 export function TaskRow({ task, onToggle }: { task: Task; onToggle: () => void }) {
   const { c } = useTheme();
-  const b = statusBadge(task);
+  const { now } = useStore();
+  const b = statusBadge(task, now);
   const doneSubs = task.subtasks.filter((s) => s.done).length;
   return (
     <Card onPress={() => router.push(`/tasks/${task.id}`)} style={{ marginBottom: 12 }} accessibilityLabel={task.title}>
@@ -112,13 +116,13 @@ export function TaskRow({ task, onToggle }: { task: Task; onToggle: () => void }
           </Txt>
           {task.done ? (
             <Txt size={11} weight="bold" color={c.success} upper style={{ marginTop: 10 }}>
-              Сдано • {task.doneLabel}
+              Сдано{task.doneAt ? ` • ${dayMonth(new Date(task.doneAt))}` : ''}
             </Txt>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 }}>
               <Badge label={b.label} tone={b.tone} />
               <Txt size={12} color={c.secondary}>
-                {task.dueLabel}
+                {taskDueLabel(task, now)}
               </Txt>
             </View>
           )}
@@ -129,9 +133,4 @@ export function TaskRow({ task, onToggle }: { task: Task; onToggle: () => void }
       </View>
     </Card>
   );
-}
-
-export function TeacherAvatar({ online }: { online: boolean }) {
-  const { c } = useTheme();
-  return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: online ? c.success : c.secondary }} />;
 }

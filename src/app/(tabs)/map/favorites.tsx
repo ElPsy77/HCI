@@ -2,14 +2,14 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Button, EmptyState, Header, RowCard, Screen, SectionTitle } from '../../../components/ui';
-import { findRoom } from '../../../data/mock';
+import { BUILDING, roomInfo } from '../../../data/model';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
 export default function Favorites() {
   const { c } = useTheme();
   const { favorites, toggleFavorite } = useStore();
-  const list = favorites.map(findRoom).filter((r): r is NonNullable<typeof r> => !!r);
+  const list = favorites.map(roomInfo);
   return (
     <Screen>
       <Header title="Избранное" subtitle="Сохранённые помещения" />
@@ -20,7 +20,7 @@ export default function Favorites() {
             <RowCard
               key={r.id}
               title={r.title}
-              subtitle={`${r.building} • ${r.floor} этаж`}
+              subtitle={`${BUILDING} • ${r.floor} этаж`}
               left={
                 <Pressable
                   accessibilityRole="button"

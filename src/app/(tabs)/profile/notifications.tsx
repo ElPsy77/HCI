@@ -2,6 +2,7 @@ import { useGoBack } from '../../../components/useGoBack';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Hint, Header, Label, OptionPair, Screen, Toggle, Txt } from '../../../components/ui';
+import { ensurePermission, notificationsSupported } from '../../../lib/notify';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -54,14 +55,18 @@ export default function NotificationSettings() {
       <Label>Учёба</Label>
       <Card style={{ paddingVertical: 4 }}>
         <ToggleRow title="Дедлайны" text="Напоминания о сроках сдачи" value={draft.remindDeadlines} onChange={(v) => set({ remindDeadlines: v })} />
-        <ToggleRow title="Замены и переносы" text="Изменения в расписании" value={draft.remindChanges} onChange={(v) => set({ remindChanges: v })} border />
       </Card>
-      <Hint>Время напоминания можно изменить для каждой задачи отдельно.</Hint>
+      <Hint>
+        {notificationsSupported
+          ? 'Время напоминания можно изменить для каждой задачи отдельно. Уведомления приходят, даже если приложение закрыто.'
+          : 'В браузере push-уведомления недоступны — напоминания видны внутри приложения. Установите приложение на телефон, чтобы получать их.'}
+      </Hint>
       <Button
         title="Сохранить"
         style={{ marginTop: 24 }}
-        onPress={() => {
+        onPress={async () => {
           updateSettings(draft);
+          if (draft.remindClass || draft.remindDeadlines) await ensurePermission();
           goBack();
         }}
       />

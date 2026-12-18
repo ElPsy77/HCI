@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Button, Hint, Header, RowCard, Screen, SectionTitle, Txt } from '../../../components/ui';
-import { studyPlaces } from '../../../data/mock';
+import { studyPlaces } from '../../../data/model';
 import { useTheme } from '../../../theme/theme';
 
 export default function Places() {
@@ -23,7 +23,7 @@ export default function Places() {
           }
         />
       ))}
-      <Hint>Данные о местах приведены для примера.</Hint>
+      <Hint>Список мест — стартовый; в полной версии его будет вести университет.</Hint>
       <Button title="Показать на карте" variant="secondary" style={{ marginTop: 22 }} onPress={() => router.navigate('/map')} />
     </Screen>
   );

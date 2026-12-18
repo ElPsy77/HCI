@@ -11,8 +11,8 @@ export function useLogout() {
     <Dialog
       visible={open}
       onClose={() => setOpen(false)}
-      title="Выйти из аккаунта?"
-      text="Вы сможете войти снова по студенческому ID или почте."
+      title="Выйти?"
+      text="Профиль будет удалён с телефона, а расписание, дедлайны и контакты сохранятся до следующего входа. Стереть всё можно в настройках."
       primary={{
         title: 'Выйти',
         variant: 'danger',

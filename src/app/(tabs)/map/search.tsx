@@ -1,23 +1,25 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Header, Hint, IconBox, Input, RowCard, Screen, SectionTitle, Txt } from '../../../components/ui';
-import { rooms } from '../../../data/mock';
-import { useTheme } from '../../../theme/theme';
 import { LegendList } from '../../../components/Legend';
-
-const recent = ['309', '207', 'cw3'];
+import { Button, Card, Header, Hint, IconBox, Input, RowCard, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { allRoomIds, BUILDING, roomInfo, studyPlaces } from '../../../data/model';
+import { useStore } from '../../../state/store';
+import { useTheme } from '../../../theme/theme';
 
 export default function RoomSearch() {
   const { c } = useTheme();
+  const { lessons, favorites } = useStore();
   const [q, setQ] = useState('');
   const s = q.trim().toLowerCase();
-  const found = s ? rooms.filter((r) => (r.title + ' ' + r.id).toLowerCase().includes(s)) : [];
-  const list = s ? found : rooms.filter((r) => recent.includes(r.id));
+  const ids = [...allRoomIds, 'cw3'];
+  const found = s ? ids.filter((id) => (roomInfo(id).title + ' ' + id).toLowerCase().includes(s)).slice(0, 30) : [];
+  const mine = Array.from(new Set([...favorites, ...lessons.map((l) => l.roomId)])).filter((id) => ids.includes(id));
+  const list = s ? found : mine;
 
   return (
     <Screen>
-      <Header title={s && !found.length ? 'Поиск и легенда' : 'Поиск аудитории'} subtitle={s && !found.length ? 'Условные обозначения карты' : 'Номер, лаборатория или коворкинг'} />
+      <Header title="Поиск аудитории" subtitle="Номер, лаборатория или коворкинг" />
       <Input icon="search" value={q} onChangeText={setQ} placeholder="Номер или название" onClear={() => setQ('')} autoFocus />
       {s && !found.length ? (
         <>
@@ -27,7 +29,7 @@ export default function RoomSearch() {
               Аудитория не найдена
             </Txt>
             <Txt size={13} color={c.secondary} style={{ marginTop: 6 }}>
-              Проверьте номер или выберите другой корпус и этаж.
+              Такого номера нет на планах главного корпуса. Проверьте номер.
             </Txt>
           </Card>
           <SectionTitle title="Легенда карты" />
@@ -36,18 +38,24 @@ export default function RoomSearch() {
         </>
       ) : (
         <>
-          <SectionTitle title={s ? 'Результаты' : 'Недавние запросы'} />
-          {list.map((r) => (
-            <RowCard
-              key={r.id}
-              title={r.title}
-              subtitle={`${r.building} • ${r.floor} этаж`}
-              icon={r.kind === 'cowork' ? 'users' : 'map-pin'}
-              onPress={() => router.push(r.kind === 'cowork' ? '/map/places' : `/map/room/${r.id}`)}
-            />
-          ))}
+          <SectionTitle title={s ? 'Результаты' : mine.length ? 'Ваши аудитории' : 'Места для учёбы'} />
+          {list.map((id) => {
+            const r = roomInfo(id);
+            return (
+              <RowCard
+                key={id}
+                title={r.title}
+                subtitle={`${BUILDING} • ${r.floor} этаж`}
+                icon={r.kind === 'cowork' ? 'users' : 'map-pin'}
+                onPress={() => router.push(`/map/room/${id}`)}
+              />
+            );
+          })}
+          {!s && !mine.length
+            ? studyPlaces.map((p) => <RowCard key={p.id} title={p.title} subtitle={p.meta} icon="users" onPress={() => router.push('/map/places')} />)
+            : null}
           <View style={{ height: 30 }} />
-          <Hint>Найдите нужное место по номеру или названию помещения.</Hint>
+          <Hint>На планах {allRoomIds.length} аудиторий главного корпуса.</Hint>
         </>
       )}
     </Screen>

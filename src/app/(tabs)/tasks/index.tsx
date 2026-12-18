@@ -4,29 +4,30 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { TaskRow } from '../../../components/domain';
 import { Button, Chip, EmptyState, Header, Hint, Screen, SectionTitle, Segmented } from '../../../components/ui';
-import { subjects } from '../../../data/mock';
+import { sortTasks, taskStatus } from '../../../data/model';
+import { plural } from '../../../lib/time';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
-
-const order = { overdue: 0, today: 1, upcoming: 2 } as const;
 
 export default function Tasks() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
-  const { tasks, toggleTaskDone } = useStore();
+  const { tasks, toggleTaskDone, now } = useStore();
   const [tab, setTab] = useState<'active' | 'done'>(params.tab === 'done' ? 'done' : 'active');
   const [subject, setSubject] = useState('Все');
 
-  const active = tasks.filter((t) => !t.done).sort((a, b) => order[a.status] - order[b.status]);
-  const done = tasks.filter((t) => t.done);
-  const shown = (tab === 'active' ? active : done).filter((t) => subject === 'Все' || t.subjectTag === subject);
+  const active = sortTasks(tasks.filter((t) => !t.done));
+  const done = tasks.filter((t) => t.done).sort((a, b) => (b.doneAt ?? b.due).localeCompare(a.doneAt ?? a.due));
+  const subjects = Array.from(new Set(tasks.map((t) => t.subject).filter(Boolean)));
+  const overdue = active.filter((t) => taskStatus(t, now) === 'overdue').length;
+  const shown = (tab === 'active' ? active : done).filter((t) => subject === 'Все' || t.subject === subject);
 
   return (
     <Screen>
       <Header
         back={false}
         title={tab === 'done' ? 'Архив задач' : 'Дедлайны'}
-        subtitle={tab === 'done' ? 'Сданные работы и лабораторные' : 'Все задачи под контролем'}
+        subtitle={tab === 'done' ? 'Сданные работы и лабораторные' : overdue ? `${overdue} ${plural(overdue, ['просрочена', 'просрочены', 'просрочено'])}` : 'Все задачи под контролем'}
         right={
           <Pressable
             accessibilityRole="button"
@@ -50,23 +51,23 @@ export default function Tasks() {
       {tab === 'active' && active.length === 0 ? (
         <>
           <View style={{ height: 24 }} />
-          <EmptyState icon="check" tone="success" title="Все дедлайны закрыты" text="Отличная работа! Новые задачи появятся здесь после добавления." />
+          <EmptyState icon="check" tone="success" title={tasks.length ? 'Все дедлайны закрыты' : 'Дедлайнов пока нет'} text={tasks.length ? 'Отличная работа! Новые задачи появятся здесь после добавления.' : 'Добавьте лабораторную, эссе или экзамен — приложение напомнит о сроке.'} />
           <Button title="Добавить задачу" style={{ marginTop: 28 }} onPress={() => router.push('/tasks/new')} />
           <Button title="Посмотреть архив" variant="secondary" style={{ marginTop: 12 }} onPress={() => setTab('done')} />
         </>
       ) : (
         <>
-          <SectionTitle title="Предмет" />
+          {subjects.length > 1 ? <SectionTitle title="Предмет" /> : null}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -24 }}>
             <View style={{ width: 16 }} />
-            {['Все', ...subjects].map((s) => (
+            {(subjects.length > 1 ? ['Все', ...subjects] : []).map((s) => (
               <Chip key={s} label={s} active={subject === s} onPress={() => setSubject(s)} />
             ))}
             <View style={{ width: 16 }} />
           </ScrollView>
           <SectionTitle
             title={tab === 'active' ? 'Активные задачи' : 'Выполнено'}
-            right={tab === 'active' ? 'По сроку сдачи' : `${shown.length} ${shown.length === 1 ? 'задача' : shown.length < 5 ? 'задачи' : 'задач'}`}
+            right={tab === 'active' ? 'По сроку сдачи' : `${shown.length} ${plural(shown.length, ['задача', 'задачи', 'задач'])}`}
           />
           {shown.map((t) => (
             <TaskRow key={t.id} task={t} onToggle={() => toggleTaskDone(t.id)} />

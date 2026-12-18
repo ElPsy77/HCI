@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Card, Header, Hint, InfoTable, Screen, SectionTitle, Txt } from '../../../components/ui';
+import { Button, Card, Header, InfoTable, RowCard, Screen, SectionTitle, Txt } from '../../../components/ui';
 import { useLogout } from '../../../components/useLogout';
-import { groups, student, todayClasses } from '../../../data/mock';
+import { bookingActive, lessonsOn, taskStatus } from '../../../data/model';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
@@ -22,48 +22,54 @@ function Stat({ n, label, onPress }: { n: number; label: string; onPress: () => 
 
 export default function Profile() {
   const { c } = useTheme();
-  const { group, tasks, bookings } = useStore();
-  const g = groups.find((x) => x.id === group) ?? groups[0];
+  const { profile, tasks, bookings, lessons, contacts, requests, now } = useStore();
   const { ask, dialog } = useLogout();
-  const activeTasks = tasks.filter((t) => !t.done && t.status === 'today').length;
-  const activeBookings = bookings.filter((b) => b.active).length;
+  const todayLessons = lessonsOn(lessons, now).length;
+  const activeTasks = tasks.filter((t) => !t.done && taskStatus(t, now) !== 'upcoming').length;
+  const activeBookings = bookings.filter((b) => bookingActive(b, now)).length;
+  const openRequests = requests.filter((r) => r.status !== 'closed').length;
+  const p = profile ?? { name: 'Студент', group: '—', studentId: '', program: '', course: 1 };
 
   return (
     <Screen>
       <Header back={false} title="Профиль" right={<Button small variant="secondary" title="Настройки" onPress={() => router.push('/profile/settings')} />} />
-      <Card tone="primary" style={{ padding: 18 }}>
+      <Card tone="primary" style={{ padding: 18 }} onPress={() => router.push('/profile/edit')} accessibilityLabel="Изменить профиль">
         <Txt size={11} weight="bold" color={c.onPrimaryMuted} upper>
-          Студент • {g.course} курс
+          Студент • {p.course} курс
         </Txt>
         <Txt size={26} weight="bold" color={c.onPrimary} style={{ marginTop: 8 }}>
-          {student.name}
+          {p.name}
         </Txt>
         <Txt size={13} weight="medium" color={c.onPrimary} style={{ marginTop: 8 }}>
-          {g.id} • {g.program}
+          {[p.group, p.program].filter(Boolean).join(' • ')}
         </Txt>
         <Txt size={11} color={c.onPrimaryMuted} style={{ marginTop: 10 }}>
-          Студенческий профиль
+          Нажмите, чтобы изменить
         </Txt>
       </Card>
 
       <SectionTitle title="Мои данные" />
       <InfoTable
         rows={[
-          { label: 'Студенческий ID', value: student.id },
-          { label: 'Курс и группа', value: `${g.course} курс • ${g.id}` },
-          { label: 'Программа', value: g.program },
+          { label: 'Студенческий ID', value: p.studentId || 'не указан' },
+          { label: 'Курс и группа', value: `${p.course} курс • ${p.group}` },
+          { label: 'Программа', value: p.program || 'не указана' },
         ]}
       />
 
       <SectionTitle title="Сегодня" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Stat n={todayClasses.length} label="пары" onPress={() => router.push('/schedule')} />
-        <Stat n={activeTasks} label="задачи" onPress={() => router.push('/tasks')} />
-        <Stat n={activeBookings} label="бронь" onPress={() => router.push('/map/bookings')} />
+        <Stat n={todayLessons} label="пары" onPress={() => router.push('/schedule')} />
+        <Stat n={activeTasks} label="срочные задачи" onPress={() => router.push('/tasks')} />
+        <Stat n={activeBookings} label="брони" onPress={() => router.push('/map/bookings')} />
       </View>
-      <Hint>Данные студента приведены для примера</Hint>
 
-      <Button title="Выйти из аккаунта" variant="secondary" style={{ marginTop: 24 }} onPress={ask} />
+      <SectionTitle title="Связь с университетом" />
+      <RowCard title="Контакты" subtitle={contacts.length ? `${contacts.length} в списке` : 'Преподаватели, куратор, деканат'} icon="users" onPress={() => router.push('/profile/contacts')} />
+      <RowCard title="Обращения" subtitle={openRequests ? `Открыто: ${openRequests}` : 'Справки и запросы в деканат'} icon="file-text" onPress={() => router.push('/profile/requests')} />
+      <RowCard title="О проекте" subtitle="Что умеет MVP и что дальше" icon="info" tone="purple" onPress={() => router.push('/profile/about')} />
+
+      <Button title="Выйти" variant="secondary" style={{ marginTop: 24 }} onPress={ask} />
       {dialog}
     </Screen>
   );

@@ -1,49 +1,43 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, Card, Chevron, EmptyState, Header, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
-import { RequestStatus } from '../../../data/mock';
+import { Badge, Button, Card, Chevron, EmptyState, Header, Hint, Screen, SectionTitle, Segmented, Txt } from '../../../components/ui';
+import { requestStatusLabel, requestStatusTone as statusTone } from '../../../data/model';
+import { dayMonth } from '../../../lib/time';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
-
-const statusInfo: Record<RequestStatus, { label: string; tone: 'primary' | 'warning' | 'success' }> = {
-  sent: { label: 'Отправлено', tone: 'primary' },
-  review: { label: 'На рассмотрении', tone: 'warning' },
-  answered: { label: 'Ответ получен', tone: 'success' },
-};
 
 export default function Requests() {
   const { c } = useTheme();
   const { requests } = useStore();
-  const [tab, setTab] = useState<'all' | 'active' | 'answered'>('all');
-  const list = requests.filter((r) => tab === 'all' || (tab === 'answered' ? r.status === 'answered' : r.status !== 'answered'));
+  const [tab, setTab] = useState<'open' | 'closed'>('open');
+  const list = requests.filter((r) => (tab === 'open' ? r.status !== 'closed' : r.status === 'closed'));
 
   return (
     <Screen>
-      <Header title="Мои обращения" subtitle="Запросы в деканат и куратору" />
+      <Header title="Обращения" subtitle="Справки и запросы в деканат" />
       <Segmented
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'all', label: 'Все' },
-          { value: 'active', label: 'Активные' },
-          { value: 'answered', label: 'С ответом' },
+          { value: 'open', label: 'Открытые' },
+          { value: 'closed', label: 'Закрытые' },
         ]}
       />
-      <SectionTitle title="Последние обращения" />
+      <SectionTitle title={tab === 'open' ? 'В работе' : 'Архив'} />
       {list.length ? (
         list.map((r) => (
-          <Card key={r.id} onPress={() => router.push(r.to === 'Куратор' ? '/profile/chat/imanova' : '/profile/dean')} style={{ marginBottom: 12 }} accessibilityLabel={r.title}>
+          <Card key={r.id} onPress={() => router.push(`/profile/request/${r.id}`)} style={{ marginBottom: 12 }} accessibilityLabel={r.topic}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Txt size={15} weight="semibold">
-                  {r.title}
+                  {r.topic}
                 </Txt>
                 <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
-                  {r.to} • {r.date}
+                  {r.toName} • {dayMonth(new Date(r.createdAt))}
                 </Txt>
                 <View style={{ marginTop: 10 }}>
-                  <Badge {...statusInfo[r.status]} />
+                  <Badge label={requestStatusLabel[r.status]} tone={statusTone[r.status]} />
                 </View>
               </View>
               <Chevron />
@@ -51,9 +45,10 @@ export default function Requests() {
           </Card>
         ))
       ) : (
-        <EmptyState icon="message-square" title="Здесь пока пусто" text="Обращения с таким статусом появятся здесь." />
+        <EmptyState icon="file-text" title="Здесь пока пусто" text={tab === 'open' ? 'Создайте обращение — письмо уйдёт с вашей почты, а статус вы отметите здесь.' : 'Закрытые обращения появятся здесь.'} />
       )}
-      <Button title="Новое обращение" style={{ marginTop: 18 }} onPress={() => router.push('/profile/new-dialog')} />
+      <Button title="Новое обращение" style={{ marginTop: 18 }} onPress={() => router.push('/profile/request/new')} />
+      <Hint>Обращение отправляется письмом из вашей почты. В полной версии — напрямую в систему деканата со статусами.</Hint>
     </Screen>
   );
 }

@@ -2,19 +2,28 @@ import { Feather } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Button, Card, Header, InfoTable, Note, Screen, SectionTitle, Txt } from '../../../../components/ui';
-import { roomInfo } from '../../../../data/mock';
+import { BUILDING, lessonsOn, roomBusy, roomFreeUntil, roomInfo } from '../../../../data/model';
+import { roomOnPlan } from '../../../../data/floors';
+import { addDays, fromMin, hhmm, WEEKDAYS_SHORT } from '../../../../lib/time';
 import { useStore } from '../../../../state/store';
 import { useTheme } from '../../../../theme/theme';
 
 export default function RoomCard() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { favorites, toggleFavorite } = useStore();
+  const { favorites, toggleFavorite, lessons, bookings, now } = useStore();
   const room = roomInfo(id ?? '309');
   const fav = favorites.includes(room.id);
+  const busy = roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings);
+  const until = roomFreeUntil(room.id, now, lessons, bookings);
+  const myLessons = lessons.filter((l) => l.roomId === room.id).sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
+  const myBookings = bookings.filter((b) => b.roomId === room.id && new Date(b.end) > now);
+  const status = busy.busy ? `Занята вами: ${busy.reason}` : until !== undefined ? `Не занята вами до ${fromMin(until)}` : 'Не занята вами сегодня';
+  const todayLessons = lessonsOn(lessons, now).filter((l) => l.roomId === room.id);
+
   return (
     <Screen>
-      <Header title={room.title} subtitle={`${room.building} • ${room.floor} этаж`} />
+      <Header title={room.title} subtitle={`${BUILDING} • ${room.floor} этаж`} />
       <Card tone="primary" style={{ padding: 18 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
@@ -22,7 +31,7 @@ export default function RoomCard() {
               {room.kind === 'lab' ? 'Лаборатория' : room.kind === 'cowork' ? 'Коворкинг' : 'Аудитория'}
             </Txt>
             <Txt size={32} weight="bold" color={c.onPrimary} style={{ marginTop: 6 }}>
-              {room.kind === 'cowork' ? '3 этаж' : room.id}
+              {room.kind === 'cowork' ? `${room.floor} этаж` : room.id}
             </Txt>
           </View>
           <Pressable
@@ -36,24 +45,47 @@ export default function RoomCard() {
           </Pressable>
         </View>
         <Txt size={14} color={c.onPrimaryMuted} style={{ marginTop: 10 }}>
-          {room.building} • {room.floor} этаж
+          {status}
         </Txt>
       </Card>
       <SectionTitle title="О помещении" />
       <InfoTable
         rows={[
-          { label: 'Вместимость', value: `${room.capacity} человек` },
+          { label: 'Вместимость', value: `≈ ${room.capacity} человек` },
           { label: 'Оборудование', value: room.equipment },
           { label: 'Удобства', value: room.amenities },
-          { label: 'Статус', value: room.status },
         ]}
       />
-      {room.next ? (
-        <View style={{ marginTop: 18 }}>
-          <Note title="Следующее занятие" text={room.next} />
-        </View>
+      {myLessons.length || myBookings.length ? (
+        <>
+          <SectionTitle title="У вас здесь" />
+          <Card style={{ paddingVertical: 6 }}>
+            {myLessons.map((l, i) => (
+              <Txt key={l.id} size={13} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.border }}>
+                {WEEKDAYS_SHORT[l.weekday - 1]} {l.start}–{l.end} • {l.title}
+              </Txt>
+            ))}
+            {myBookings.map((b, i) => (
+              <Txt key={b.id} size={13} style={{ paddingVertical: 8, borderTopWidth: i || myLessons.length ? 1 : 0, borderTopColor: c.border }}>
+                Бронь {new Date(b.start).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} {hhmm(new Date(b.start))}–{hhmm(new Date(b.end))}
+              </Txt>
+            ))}
+          </Card>
+        </>
       ) : null}
-      <Button title="Построить маршрут" style={{ marginTop: 28 }} onPress={() => router.push(`/map/route?to=${room.id}`)} />
+      {todayLessons.length === 0 ? null : (
+        <View style={{ marginTop: 18 }}>
+          <Note title="Сегодня здесь ваша пара" text={todayLessons.map((l) => `${l.start} ${l.title}`).join(', ')} />
+        </View>
+      )}
+      <View style={{ marginTop: 18 }}>
+        <Note title="Как считается занятость" text="Без сервера приложение знает только ваше расписание и брони. Общую загрузку аудиторий даст интеграция с университетом." />
+      </View>
+      {room.kind !== 'cowork' ? <Button title="Забронировать" style={{ marginTop: 28 }} onPress={() => router.push(`/map/book?id=${room.id}`)} /> : null}
+      {roomOnPlan(room.id) ? (
+        <Button title="Построить маршрут" variant={room.kind === 'cowork' ? 'primary' : 'secondary'} style={{ marginTop: 12 }} onPress={() => router.push(`/map/route?to=${room.id}`)} />
+      ) : null}
+      <Button title="Показать на плане" variant="secondary" style={{ marginTop: 12 }} onPress={() => router.navigate({ pathname: '/map', params: { room: room.id, floor: String(room.floor), t: String(addDays(now, 0).getTime()) } })} />
     </Screen>
   );
 }

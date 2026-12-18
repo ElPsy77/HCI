@@ -1,20 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FloorPlan } from '../../../components/FloorPlan';
 import { Button, Card, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
-import { roomInfo, routeSteps } from '../../../data/mock';
+import { mainFloors } from '../../../data/floors';
+import { roomInfo, routeSteps } from '../../../data/model';
 import { useTheme } from '../../../theme/theme';
 
 export default function Navigation() {
   const { c } = useTheme();
   const { to } = useLocalSearchParams<{ to?: string }>();
   const room = roomInfo(to ?? '309');
-  const steps = routeSteps.map((s, i) =>
-    i === routeSteps.length - 1 ? { ...s, title: room.title, heading: room.title } : i === 1 ? { ...s, title: `Поднимитесь на ${room.floor} этаж`, heading: `Поднимитесь на ${room.floor} этаж` } : s,
-  );
+  const steps = routeSteps(room.id);
+  const floor = mainFloors.find((f) => f.rooms.some((r) => r.id === room.id));
   const [step, setStep] = useState(0);
   const cur = steps[step];
   const last = step === steps.length - 1;
+  const showPlan = floor && step >= steps.length - 2;
 
   return (
     <Screen>
@@ -24,16 +26,22 @@ export default function Navigation() {
           Шаг {step + 1} из {steps.length}
         </Txt>
         <Txt size={21} weight="bold" color={c.onPrimary} style={{ marginTop: 8 }}>
-          {last ? 'Вы на месте' : cur.heading}
+          {last ? 'Вы на месте' : cur.title}
         </Txt>
         <Txt size={13} color={c.onPrimary} style={{ marginTop: 6 }}>
           {cur.hint}
         </Txt>
         <Txt size={11} color={c.onPrimaryMuted} style={{ marginTop: 10 }}>
-          {cur.time}
+          {cur.meta}
         </Txt>
       </Card>
-      <SectionTitle title="Далее по маршруту" />
+      {showPlan ? (
+        <>
+          <SectionTitle title={`План ${floor.n} этажа`} />
+          <FloorPlan floor={floor} selected={room.id} />
+        </>
+      ) : null}
+      <SectionTitle title="Маршрут" />
       <Card style={{ paddingVertical: 4 }}>
         {steps.map((s, i) => {
           const active = i === step;
@@ -57,7 +65,7 @@ export default function Navigation() {
           );
         })}
       </Card>
-      <Hint>Схема маршрута условная</Hint>
+      <Hint>Направления даны по схеме этажа</Hint>
       <Button title={last ? 'Завершить маршрут' : 'Следующий шаг'} style={{ marginTop: 22 }} onPress={() => (last ? router.navigate('/map') : setStep(step + 1))} />
       {step > 0 && !last ? <Button title="Предыдущий шаг" variant="secondary" style={{ marginTop: 12 }} onPress={() => setStep(step - 1)} /> : null}
     </Screen>

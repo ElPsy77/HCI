@@ -1,17 +1,26 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { FloorPlan } from '../../../components/FloorPlan';
 import { Button, Card, Chip, Header, Hint, Screen, SectionTitle, Txt } from '../../../components/ui';
 import { mainFloors } from '../../../data/floors';
-import { roomInfo } from '../../../data/mock';
+import { roomBusy, roomInfo } from '../../../data/model';
+import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
 export default function MapScreen() {
   const { c } = useTheme();
+  const params = useLocalSearchParams<{ room?: string; floor?: string; t?: string }>();
+  const { lessons, bookings, now } = useStore();
   const [floorN, setFloorN] = useState(3);
   const [selected, setSelected] = useState<string | undefined>('309');
+  useEffect(() => {
+    if (params.room) {
+      setFloorN(Number(params.floor) || roomInfo(params.room).floor);
+      setSelected(params.room);
+    }
+  }, [params.room, params.floor, params.t]);
   const floor = mainFloors.find((f) => f.n === floorN) ?? mainFloors[0];
   const room = selected ? roomInfo(selected) : undefined;
   const roomsCount = floor.rooms.filter((r) => r.id).length;
@@ -83,7 +92,10 @@ export default function MapScreen() {
                 {room.title}
               </Txt>
               <Txt size={13} color={c.secondary} style={{ marginTop: 4 }}>
-                Главный корпус • {room.capacity} мест • {room.equipment.toLowerCase()}
+                ≈ {room.capacity} мест • {room.equipment.toLowerCase()}
+              </Txt>
+              <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
+                {roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings).busy ? 'Сейчас здесь ваша пара или бронь' : 'Сейчас не занята вами'}
               </Txt>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
                 <Button small variant="soft" title="Подробнее" onPress={() => router.push(`/map/room/${room.id}`)} style={{ flex: 1 }} />

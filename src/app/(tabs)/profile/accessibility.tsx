@@ -2,7 +2,6 @@ import { useGoBack } from '../../../components/useGoBack';
 import { useState } from 'react';
 import { GestureResponderEvent, Pressable, View } from 'react-native';
 import { Button, Card, Header, Label, Screen, Toggle, Txt } from '../../../components/ui';
-import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
 const sizeName = (v: number) => (v < 0.25 ? 'Мелкий' : v < 0.6 ? 'Обычный' : v < 0.85 ? 'Крупный' : 'Очень крупный');
@@ -51,8 +50,6 @@ function TextSizeSlider({ value, onChange }: { value: number; onChange: (v: numb
 export default function Accessibility() {
   const goBack = useGoBack();
   const { c, highContrast, setHighContrast, textSize, setTextSize } = useTheme();
-  const { settings, updateSettings } = useStore();
-  const [theme, setTheme] = useState(settings.theme);
 
   return (
     <Screen>
@@ -65,22 +62,6 @@ export default function Accessibility() {
         <TextSizeSlider value={textSize} onChange={setTextSize} />
       </Card>
 
-      <Label>Тема</Label>
-      <Card style={{ flexDirection: 'row', paddingVertical: 8 }}>
-        {(
-          [
-            ['light', 'Светлая'],
-            ['dark', 'Тёмная'],
-            ['system', 'Системная'],
-          ] as const
-        ).map(([v, label]) => (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: theme === v }} onPress={() => setTheme(v)} style={{ flex: 1, paddingVertical: 12, alignItems: 'center' }}>
-            <Txt size={14} weight={theme === v ? 'semibold' : 'regular'} color={theme === v ? c.primary : c.secondary}>
-              {label}
-            </Txt>
-          </Pressable>
-        ))}
-      </Card>
 
       <Card tone="soft" style={{ marginTop: 24, padding: 18 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
@@ -98,7 +79,6 @@ export default function Accessibility() {
         title="Сохранить настройки"
         style={{ marginTop: 28 }}
         onPress={() => {
-          updateSettings({ theme });
           goBack();
         }}
       />
