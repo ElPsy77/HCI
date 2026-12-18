@@ -4,21 +4,22 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, Header, InfoTable, Note, Screen, SectionTitle, Txt } from '../../../../components/ui';
 import { BUILDING, lessonsOn, roomBusy, roomFreeUntil, roomInfo } from '../../../../data/model';
 import { roomOnPlan } from '../../../../data/floors';
-import { addDays, fromMin, hhmm, WEEKDAYS_SHORT } from '../../../../lib/time';
+import { addDays, fromMin, hhmm, relDateTime, WEEKDAYS_SHORT } from '../../../../lib/time';
 import { useStore } from '../../../../state/store';
 import { useTheme } from '../../../../theme/theme';
 
 export default function RoomCard() {
   const { c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { favorites, toggleFavorite, lessons, bookings, now } = useStore();
+  const { favorites, toggleFavorite, lessons, bookings, now, closures } = useStore();
   const room = roomInfo(id ?? '309');
   const fav = favorites.includes(room.id);
-  const busy = roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings);
-  const until = roomFreeUntil(room.id, now, lessons, bookings);
+  const busy = roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings, closures);
+  const until = roomFreeUntil(room.id, now, lessons, bookings, closures);
+  const myClosures = closures.filter((x) => x.roomId === room.id && new Date(x.to) > now);
   const myLessons = lessons.filter((l) => l.roomId === room.id).sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
   const myBookings = bookings.filter((b) => b.roomId === room.id && new Date(b.end) > now);
-  const status = busy.busy ? `Занята вами: ${busy.reason}` : until !== undefined ? `Не занята вами до ${fromMin(until)}` : 'Не занята вами сегодня';
+  const status = busy.busy ? ('closed' in busy ? busy.reason : `Занята вами: ${busy.reason}`) : until !== undefined ? `Не занята вами до ${fromMin(until)}` : 'Не занята вами сегодня';
   const todayLessons = lessonsOn(lessons, now).filter((l) => l.roomId === room.id);
 
   return (
@@ -78,8 +79,13 @@ export default function RoomCard() {
           <Note title="Сегодня здесь ваша пара" text={todayLessons.map((l) => `${l.start} ${l.title}`).join(', ')} />
         </View>
       )}
+      {myClosures.map((cl) => (
+        <View key={cl.id} style={{ marginTop: 18 }}>
+          <Note tone="warning" title={`Закрыта: ${cl.reason.toLowerCase()}`} text={`${relDateTime(new Date(cl.from), now)} – ${relDateTime(new Date(cl.to), now)} • объявлено деканатом`} />
+        </View>
+      ))}
       <View style={{ marginTop: 18 }}>
-        <Note title="Как считается занятость" text="Без сервера приложение знает только ваше расписание и брони. Общую загрузку аудиторий даст интеграция с университетом." />
+        <Note title="Как считается занятость" text="Учитываются ваше расписание, брони и закрытия, которые публикует деканат. Общую загрузку аудиторий даст интеграция с университетом." />
       </View>
       {room.kind !== 'cowork' ? <Button title="Забронировать" style={{ marginTop: 28 }} onPress={() => router.push(`/map/book?id=${room.id}`)} /> : null}
       {roomOnPlan(room.id) ? (

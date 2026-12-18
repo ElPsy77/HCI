@@ -1,10 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { demoBookings, demoContacts, demoLessons, demoRequests, demoTasks } from '../data/demo';
+import { adminDemo, demoBookings, demoContacts, demoLessons, demoRequests, demoTasks } from '../data/demo';
 import {
+  Announcement,
   Booking,
   buildNotices,
+  Closure,
   Contact,
+  GroupSchedule,
   Lesson,
   Notice,
   Profile,
@@ -32,6 +35,13 @@ type Data = {
   favorites: string[];
   readIds: string[];
   settings: Settings;
+  /* Данные панели деканата (демо): в настоящей версии они на сервере. */
+  announcements: Announcement[];
+  groupSchedules: Record<string, GroupSchedule>;
+  closures: Closure[];
+  staff: Contact[];
+  /** Когда студент последний раз загрузил расписание группы из панели. */
+  scheduleImportedAt?: string;
 };
 
 const empty: Data = {
@@ -44,6 +54,10 @@ const empty: Data = {
   favorites: [],
   readIds: [],
   settings: { remindClass: true, remindMinutes: 15, remindDeadlines: true },
+  announcements: [],
+  groupSchedules: {},
+  closures: [],
+  staff: [],
 };
 
 type Store = Data & {
@@ -85,9 +99,33 @@ type Store = Data & {
   markAllRead: () => void;
 
   updateSettings: (p: Partial<Settings>) => void;
+
+  /* Студент: расписание группы, опубликованное деканатом. */
+  importGroupSchedule: () => void;
+
+  /* Панель деканата (демо). */
+  saveAnnouncement: (a: Omit<Announcement, 'id' | 'createdAt'> & { id?: string }) => void;
+  deleteAnnouncement: (id: string) => void;
+  saveGroupLesson: (group: string, l: Omit<Lesson, 'id'> & { id?: string }) => void;
+  deleteGroupLesson: (group: string, id: string) => void;
+  setGroupLessons: (group: string, lessons: Lesson[]) => void;
+  publishGroupSchedule: (group: string) => void;
+  saveClosure: (c: Omit<Closure, 'id'> & { id?: string }) => void;
+  deleteClosure: (id: string) => void;
+  saveStaff: (c: Omit<Contact, 'id'> & { id?: string }) => void;
+  deleteStaff: (id: string) => void;
+  answerRequest: (id: string, status: RequestStatus, answer?: string) => void;
+  loadAdminDemo: () => void;
+  resetAdmin: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
+
+/** Расписание группы без учёта регистра (SE-2201 = se-2201). */
+export const findGroup = (all: Record<string, GroupSchedule>, group: string) =>
+  Object.entries(all).find(([k]) => k.toLowerCase() === group.trim().toLowerCase())?.[1];
+
+const adminPart = (d: Data) => ({ announcements: d.announcements, groupSchedules: d.groupSchedules, closures: d.closures, staff: d.staff });
 const KEY = 'orbis.mvp.v1';
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -130,7 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const patch = useCallback((fn: (d: Data) => Partial<Data>) => setData((d) => ({ ...d, ...fn(d) })), []);
 
-  const notices = useMemo(() => buildNotices(data, now), [data, now]);
+  const notices = useMemo(() => buildNotices({ ...data, requests: data.requests.filter((r) => !r.other), group: data.profile?.group }, now), [data, now]);
 
   const value = useMemo<Store>(() => {
     const demo = () => ({
@@ -147,10 +185,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loggedIn: !!data.profile,
       now,
 
-      createProfile: (p, withDemo) => setData({ ...empty, profile: p, settings: data.settings, ...(withDemo ? demo() : {}) }),
+      createProfile: (p, withDemo) => setData({ ...empty, ...adminPart(data), profile: p, settings: data.settings, ...(withDemo ? demo() : {}) }),
       updateProfile: (p) => patch((d) => ({ profile: d.profile ? { ...d.profile, ...p } : null })),
       logout: () => patch(() => ({ profile: null })),
-      resetAll: () => setData(empty),
+      resetAll: () => setData((d) => ({ ...empty, ...adminPart(d), requests: d.requests.filter((r) => r.other) })),
       loadDemo: () => patch(() => demo()),
 
       saveLesson: (l) =>
@@ -201,8 +239,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (start.getTime() < Date.now() - 5 * 60000) return 'Это время уже прошло';
         const mine = data.bookings.find((x) => new Date(x.start).getTime() < end.getTime() && start.getTime() < new Date(x.end).getTime());
         if (mine) return `У вас уже есть бронь в это время: ауд. ${mine.roomId}`;
-        const busy = roomBusy(b.roomId, start, end, data.lessons, []);
-        if (busy.busy) return `В это время в аудитории занятие: ${busy.reason}`;
+        const busy = roomBusy(b.roomId, start, end, data.lessons, [], data.closures);
+        if (busy.busy) return 'closed' in busy ? `Аудитория недоступна: ${busy.reason.replace('Закрыта деканатом: ', '')}` : `В это время в аудитории занятие: ${busy.reason}`;
         const booking = { ...b, id: uid('b') };
         patch((d) => ({ bookings: [booking, ...d.bookings] }));
         return booking;
@@ -217,7 +255,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteContact: (id) => patch((d) => ({ contacts: d.contacts.filter((x) => x.id !== id) })),
 
       addRequest: (r) => {
-        const req: UniRequest = { ...r, id: uid('r'), createdAt: new Date().toISOString(), status: 'sent' };
+        const req: UniRequest = { ...r, id: uid('r'), createdAt: new Date().toISOString(), status: 'sent', fromName: data.profile?.name, fromGroup: data.profile?.group };
         patch((d) => ({ requests: [req, ...d.requests] }));
         return req;
       },
@@ -230,6 +268,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markAllRead: () => patch(() => ({ readIds: notices.map((n) => n.id) })),
 
       updateSettings: (p) => patch((d) => ({ settings: { ...d.settings, ...p } })),
+
+      importGroupSchedule: () =>
+        patch((d) => {
+          const g = d.profile ? findGroup(d.groupSchedules, d.profile.group) : undefined;
+          if (!g) return {};
+          return { lessons: g.lessons.map((l) => ({ ...l, id: uid('ls') })), scheduleImportedAt: new Date().toISOString() };
+        }),
+
+      saveAnnouncement: (a) =>
+        patch((d) =>
+          a.id
+            ? { announcements: d.announcements.map((x) => (x.id === a.id ? { ...x, ...a, id: x.id } : x)) }
+            : { announcements: [{ ...a, id: uid('an'), createdAt: new Date().toISOString() }, ...d.announcements] },
+        ),
+      deleteAnnouncement: (id) => patch((d) => ({ announcements: d.announcements.filter((x) => x.id !== id) })),
+      saveGroupLesson: (group, l) =>
+        patch((d) => {
+          const cur = d.groupSchedules[group] ?? { lessons: [] };
+          const lessons = l.id ? cur.lessons.map((x) => (x.id === l.id ? { ...x, ...l, id: x.id } : x)) : [...cur.lessons, { ...l, id: uid('gl') }];
+          return { groupSchedules: { ...d.groupSchedules, [group]: { ...cur, lessons, updatedAt: new Date().toISOString() } } };
+        }),
+      deleteGroupLesson: (group, id) =>
+        patch((d) => {
+          const cur = d.groupSchedules[group];
+          if (!cur) return {};
+          return { groupSchedules: { ...d.groupSchedules, [group]: { ...cur, lessons: cur.lessons.filter((x) => x.id !== id), updatedAt: new Date().toISOString() } } };
+        }),
+      setGroupLessons: (group, lessons) =>
+        patch((d) => ({ groupSchedules: { ...d.groupSchedules, [group]: { ...(d.groupSchedules[group] ?? {}), lessons: lessons.map((l) => ({ ...l, id: uid('gl') })), updatedAt: new Date().toISOString() } } })),
+      publishGroupSchedule: (group) =>
+        patch((d) => (d.groupSchedules[group] ? { groupSchedules: { ...d.groupSchedules, [group]: { ...d.groupSchedules[group], publishedAt: new Date().toISOString() } } } : {})),
+      saveClosure: (c) =>
+        patch((d) => (c.id ? { closures: d.closures.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) } : { closures: [{ ...c, id: uid('cl') }, ...d.closures] })),
+      deleteClosure: (id) => patch((d) => ({ closures: d.closures.filter((x) => x.id !== id) })),
+      saveStaff: (c) => patch((d) => (c.id ? { staff: d.staff.map((x) => (x.id === c.id ? { ...x, ...c, id: x.id } : x)) } : { staff: [...d.staff, { ...c, id: uid('st') }] })),
+      deleteStaff: (id) => patch((d) => ({ staff: d.staff.filter((x) => x.id !== id) })),
+      answerRequest: (id, status, answer) =>
+        patch((d) => ({
+          requests: d.requests.map((r) =>
+            r.id === id
+              ? { ...r, status, answer: answer?.trim() ? answer.trim() : r.answer, answeredAt: answer?.trim() && answer.trim() !== r.answer ? new Date().toISOString() : r.answeredAt }
+              : r,
+          ),
+        })),
+      loadAdminDemo: () =>
+        patch((d) => {
+          const a = adminDemo(d.profile?.group ?? 'SE-2201');
+          return { ...a, requests: [...d.requests.filter((r) => !r.other), ...a.requests] };
+        }),
+      resetAdmin: () => patch((d) => ({ announcements: [], groupSchedules: {}, closures: [], staff: [], requests: d.requests.filter((r) => !r.other) })),
     };
   }, [data, ready, now, notices, patch]);
 

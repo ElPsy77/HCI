@@ -36,22 +36,33 @@ export default function RequestScreen() {
           </Txt>
         ) : null}
       </Card>
+      {r.answer ? (
+        <Card tone="success" style={{ marginTop: 12 }}>
+          <Txt size={11} weight="bold" color={c.success} upper>
+            Ответ деканата{r.answeredAt ? ` • ${ago(new Date(r.answeredAt), now)}` : ''}
+          </Txt>
+          <Txt size={14} style={{ marginTop: 8 }}>
+            {r.answer}
+          </Txt>
+        </Card>
+      ) : null}
       <InfoTable
         rows={[
           { label: 'Кому', value: r.toName },
-          { label: 'Почта', value: r.toEmail },
+          { label: 'Способ', value: r.channel === 'app' ? 'Через Orbis' : 'Письмом' },
+          ...(r.toEmail ? [{ label: 'Почта', value: r.toEmail }] : []),
           { label: 'Дата', value: dayMonth(new Date(r.createdAt)) },
         ]}
       />
       <Label>Заметка (номер справки, ответ, дата получения)</Label>
       <Input value={note} onChangeText={setNote} onBlur={() => setRequestStatus(r.id, r.status, note)} placeholder="Необязательно" multiline />
-      {r.status === 'sent' ? <Button title="Пришёл ответ" style={{ marginTop: 24 }} onPress={() => setRequestStatus(r.id, 'answered', note)} /> : null}
+      {r.status === 'sent' && r.channel !== 'app' ? <Button title="Пришёл ответ" style={{ marginTop: 24 }} onPress={() => setRequestStatus(r.id, 'answered', note)} /> : null}
       {r.status !== 'closed' ? (
         <Button title="Закрыть обращение" variant={r.status === 'answered' ? 'primary' : 'secondary'} style={{ marginTop: 12 }} onPress={() => setRequestStatus(r.id, 'closed', note)} />
       ) : (
         <Button title="Открыть снова" variant="secondary" style={{ marginTop: 24 }} onPress={() => setRequestStatus(r.id, 'sent', note)} />
       )}
-      <Button title="Написать повторно" variant="secondary" style={{ marginTop: 12 }} onPress={() => mailto(r.toEmail, `Повторно: ${r.topic}`, `Здравствуйте! Напоминаю о моём обращении от ${dayMonth(new Date(r.createdAt))}.`)} />
+      {r.toEmail ? <Button title="Написать повторно" variant="secondary" style={{ marginTop: 12 }} onPress={() => mailto(r.toEmail, `Повторно: ${r.topic}`, `Здравствуйте! Напоминаю о моём обращении от ${dayMonth(new Date(r.createdAt))}.`)} /> : null}
       <Button title="Удалить" variant="secondary" style={{ marginTop: 12 }} onPress={() => setAsk(true)} />
       <Dialog
         visible={ask}

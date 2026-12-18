@@ -9,7 +9,8 @@ import { useTheme } from '../../../theme/theme';
 
 export default function Requests() {
   const { c } = useTheme();
-  const { requests } = useStore();
+  const { requests: all } = useStore();
+  const requests = all.filter((r) => !r.other);
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const list = requests.filter((r) => (tab === 'open' ? r.status !== 'closed' : r.status === 'closed'));
 

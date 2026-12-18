@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { statusBadge } from '../../../components/domain';
 import { Badge, Card, Dialog, IconBox, IconName, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
-import { BUILDING, kindLabel, lessonsOn, nextLesson, sortTasks, Task, taskDueLabel, taskStatus } from '../../../data/model';
+import { BUILDING, kindLabel, lessonsOn, nextLesson, sortTasks, Task, taskDueLabel, taskStatus, announcementFor } from '../../../data/model';
 import { fullDate, greeting, inTime, plural, relDay, sameDay } from '../../../lib/time';
 import { useLayout } from '../../../components/layout';
 import { useStore } from '../../../state/store';
@@ -77,7 +77,7 @@ const shownReminders = new Set<string>();
 
 export default function Home() {
   const { c } = useTheme();
-  const { tasks, lessons, profile, now } = useStore();
+  const { tasks, lessons, profile, now, announcements } = useStore();
   const next = nextLesson(lessons, now);
   const active = sortTasks(tasks.filter((t) => !t.done));
   const attention = active.find((t) => taskStatus(t, now) !== 'upcoming') ?? active[0];
@@ -102,6 +102,7 @@ export default function Home() {
   }, [focused, active, now]);
 
   const { compact, tablet } = useLayout();
+  const news = announcements.filter((a) => announcementFor(a, profile?.group));
   const startsIn = next ? Math.round((next.date.getTime() - now.getTime()) / 60000) : 0;
   const nextLabel = !next
     ? ''
@@ -121,6 +122,30 @@ export default function Home() {
       <Txt size={14} color={c.secondary} style={{ marginTop: 6 }}>
         {fullDate(now)} • План на сегодня
       </Txt>
+
+      {news.length ? (
+        <>
+          <SectionTitle title="Объявления деканата" right="Все" onRight={() => router.push('/home/news')} />
+          <Grid min={340} max={2}>
+            {news.slice(0, 2).map((a) => (
+              <Card key={a.id} tone={a.important ? 'warning' : undefined} onPress={() => router.push(`/home/news/${a.id}`)} style={{ marginBottom: 10 }} accessibilityLabel={a.title}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <IconBox name={a.important ? 'alert-circle' : 'bell'} tone={a.important ? 'warning' : 'primary'} />
+                  <View style={{ flex: 1 }}>
+                    <Txt size={15} weight="semibold" numberOfLines={1}>
+                      {a.title}
+                    </Txt>
+                    <Txt size={12} color={c.secondary} style={{ marginTop: 2 }} numberOfLines={1}>
+                      {a.text}
+                    </Txt>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={c.secondary} />
+                </View>
+              </Card>
+            ))}
+          </Grid>
+        </>
+      ) : null}
 
       <Grid min={340} max={2} gap={16}>
       <View>

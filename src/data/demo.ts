@@ -3,7 +3,7 @@
  * при создании профиля или в настройках. Даты считаются от текущего момента.
  */
 import { addDays, at, startOfDay, uid } from '../lib/time';
-import type { Booking, Contact, Lesson, Task, UniRequest } from './model';
+import type { Announcement, Booking, Closure, Contact, GroupSchedule, Lesson, Task, UniRequest } from './model';
 
 export function demoLessons(): Lesson[] {
   const L = (weekday: number, start: string, end: string, title: string, kind: Lesson['kind'], teacher: string, roomId: string): Lesson => ({
@@ -106,4 +106,31 @@ export function demoRequests(now = new Date()): UniRequest[] {
       status: 'sent',
     },
   ];
+}
+
+/** Пример данных панели деканата: объявления, расписание группы, закрытые аудитории, справочник, входящие. */
+export function adminDemo(group: string) {
+  const now = new Date();
+  const h = (n: number) => new Date(now.getTime() + n * 3600000).toISOString();
+  const tomorrow = addDays(startOfDay(now), 1);
+  const announcements: Announcement[] = [
+    { id: uid('an'), title: 'Перенос экзамена по алгоритмам', text: 'Экзамен переносится на следующий понедельник, 10:00, ауд. 301. Подробности — у куратора.', audience: group, important: true, createdAt: h(-2) },
+    { id: uid('an'), title: 'День открытых дверей IT-компаний', text: 'В пятницу в актовом зале 1 этажа: стажировки и вакансии для студентов 2–4 курса.', audience: 'all', important: false, createdAt: h(-20) },
+    { id: uid('an'), title: 'Приём справок до конца недели', text: 'Справки об обучении выдаются в каб. 105 с 10:00 до 16:00.', audience: 'all', important: false, createdAt: h(-50) },
+  ];
+  const closures: Closure[] = [
+    { id: uid('cl'), roomId: '305', from: h(-1), to: h(72), reason: 'Ремонт' },
+    { id: uid('cl'), roomId: '702', from: at(tomorrow, '14:00').toISOString(), to: at(tomorrow, '17:00').toISOString(), reason: 'Мероприятие' },
+  ];
+  const staff: Contact[] = [
+    { id: uid('st'), name: 'Деканат факультета ИТ (пример)', role: 'dean', subject: 'Справки, заявления, академвопросы', email: 'dean@example.com', phone: '', telegram: '', office: '105', hours: 'Пн–Пт 9:00–18:00' },
+    { id: uid('st'), name: 'Офис регистратора (пример)', role: 'other', subject: 'Транскрипты, пересдачи', email: 'registrar@example.com', phone: '', telegram: '', office: '108', hours: 'Пн–Пт 10:00–17:00' },
+    { id: uid('st'), name: 'Библиотека (пример)', role: 'other', subject: 'Учебники и читальный зал', email: 'library@example.com', phone: '', telegram: '', office: '5 этаж', hours: 'Пн–Сб 9:00–19:00' },
+  ];
+  const groupSchedules: Record<string, GroupSchedule> = { [group]: { lessons: demoLessons(), publishedAt: h(-1) } };
+  const requests: UniRequest[] = [
+    { id: uid('r'), topic: 'Справка для военкомата', details: 'Нужна до пятницы.', toName: 'Деканат', toEmail: 'dean@example.com', createdAt: h(-5), status: 'sent', channel: 'app', fromName: 'А. Сериков (пример)', fromGroup: 'SE-2203', other: true },
+    { id: uid('r'), topic: 'Пересдача', details: 'Дискретная математика, пропустил по болезни, справка есть.', toName: 'Деканат', toEmail: 'dean@example.com', createdAt: h(-28), status: 'review', channel: 'app', fromName: 'Д. Ахметова (пример)', fromGroup: 'IS-2201', other: true },
+  ];
+  return { announcements, closures, staff, groupSchedules, requests };
 }

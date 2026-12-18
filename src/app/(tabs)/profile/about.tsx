@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { Card, Header, Hint, Screen, SectionTitle, Txt, Grid } from '../../../components/ui';
 import { useTheme } from '../../../theme/theme';
@@ -54,6 +55,16 @@ export default function About() {
         </Card>
       ))}
       </Grid>
+
+      <SectionTitle title="Панель деканата" />
+      <Card tone="soft" onPress={() => router.push('/admin')} accessibilityLabel="Открыть панель деканата">
+        <Txt size={14} weight="semibold">
+          Открыть демо-панель деканата →
+        </Txt>
+        <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
+          Объявления, расписание групп, закрытие аудиторий, ответы на заявки и справочник. Изменения сразу видны в приложении студента на этом устройстве.
+        </Txt>
+      </Card>
 
       <SectionTitle title="Ограничения MVP" />
       <Card tone="warning">

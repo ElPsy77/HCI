@@ -14,7 +14,7 @@ const slots = Array.from({ length: 13 }, (_, i) => fromMin(8 * 60 + i * 60));
 
 export default function FreeRooms() {
   const { c } = useTheme();
-  const { lessons, bookings, now } = useStore();
+  const { lessons, bookings, now, closures } = useStore();
   const [tab, setTab] = useState<'now' | 'time'>('now');
   const [floor, setFloor] = useState(3);
   const [day, setDay] = useState(startOfDay(now));
@@ -24,7 +24,7 @@ export default function FreeRooms() {
 
   const start = tab === 'now' ? now : at(day, from);
   const end = new Date(start.getTime() + (tab === 'now' ? 60000 : hours * 3600000));
-  const list = freeRooms(start, end, lessons, bookings, floor);
+  const list = freeRooms(start, end, lessons, bookings, floor, closures);
   const past = tab === 'time' && end.getTime() < now.getTime();
 
   return (
@@ -75,7 +75,7 @@ export default function FreeRooms() {
         </Txt>
       ) : (
         <Grid min={240} max={4} gap={10}>{list.map((id) => {
-          const until = tab === 'now' ? roomFreeUntil(id, now, lessons, bookings) : undefined;
+          const until = tab === 'now' ? roomFreeUntil(id, now, lessons, bookings, closures) : undefined;
           return (
             <Card key={id} onPress={() => router.push(`/map/room/${id}`)} style={{ marginBottom: 10, flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>

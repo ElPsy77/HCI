@@ -28,6 +28,9 @@ export default function Settings() {
       ))}
       </Grid>
 
+      <SectionTitle title="Для презентации" />
+      <RowCard title="Панель деканата (демо)" subtitle="Объявления, расписание групп, аудитории, заявки" icon="monitor" tone="primary" onPress={() => router.push('/admin')} />
+
       <SectionTitle title="Данные" />
       <RowCard title="Заполнить примером" subtitle="Расписание, дедлайны, бронь и контакты для демонстрации" icon="zap" tone="purple" onPress={() => setConfirm('demo')} />
       <RowCard title="Стереть все данные" subtitle="Профиль, расписание, задачи, брони, контакты" icon="trash-2" tone="danger" onPress={() => setConfirm('reset')} />

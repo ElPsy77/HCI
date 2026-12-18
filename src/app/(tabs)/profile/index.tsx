@@ -27,7 +27,7 @@ export default function Profile() {
   const todayLessons = lessonsOn(lessons, now).length;
   const activeTasks = tasks.filter((t) => !t.done && taskStatus(t, now) !== 'upcoming').length;
   const activeBookings = bookings.filter((b) => bookingActive(b, now)).length;
-  const openRequests = requests.filter((r) => r.status !== 'closed').length;
+  const openRequests = requests.filter((r) => !r.other && r.status !== 'closed').length;
   const p = profile ?? { name: 'Студент', group: '—', studentId: '', program: '', course: 1 };
 
   return (

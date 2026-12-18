@@ -14,7 +14,7 @@ export default function MapScreen() {
   const { c } = useTheme();
   const { wide } = useLayout();
   const params = useLocalSearchParams<{ room?: string; floor?: string; t?: string }>();
-  const { lessons, bookings, now } = useStore();
+  const { lessons, bookings, now, closures } = useStore();
   const [floorN, setFloorN] = useState(3);
   const [selected, setSelected] = useState<string | undefined>('309');
   useEffect(() => {
@@ -101,7 +101,7 @@ export default function MapScreen() {
                 ≈ {room.capacity} мест • {room.equipment.toLowerCase()}
               </Txt>
               <Txt size={12} color={c.secondary} style={{ marginTop: 4 }}>
-                {roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings).busy ? 'Сейчас здесь ваша пара или бронь' : 'Сейчас не занята вами'}
+                {(() => { const b = roomBusy(room.id, now, new Date(now.getTime() + 60000), lessons, bookings, closures); return b.busy ? ('closed' in b ? b.reason : 'Сейчас здесь ваша пара или бронь') : 'Сейчас не занята вами'; })()}
               </Txt>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
                 <Button small variant="soft" title="Подробнее" onPress={() => router.push(`/map/room/${room.id}`)} style={{ flex: 1 }} />

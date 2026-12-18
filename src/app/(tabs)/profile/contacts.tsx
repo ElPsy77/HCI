@@ -2,16 +2,16 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { IconButton } from '../../../components/IconButton';
-import { Button, Card, EmptyState, Header, Hint, Screen, Segmented, Txt, Grid } from '../../../components/ui';
+import { Button, Card, EmptyState, Header, Hint, Screen, SectionTitle, Segmented, Txt, Grid } from '../../../components/ui';
 import { Contact, ContactRole, roleLabel } from '../../../data/model';
 import { call, mailto, telegram } from '../../../lib/links';
 import { useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
-function ContactCard({ p }: { p: Contact }) {
+function ContactCard({ p, official }: { p: Contact; official?: boolean }) {
   const { c } = useTheme();
   return (
-    <Card onPress={() => router.push(`/profile/contact/${p.id}`)} style={{ marginBottom: 12 }} accessibilityLabel={p.name}>
+    <Card onPress={official ? undefined : () => router.push(`/profile/contact/${p.id}`)} style={{ marginBottom: 12 }} accessibilityLabel={p.name}>
       <Txt size={16} weight="semibold">
         {p.name}
       </Txt>
@@ -30,9 +30,11 @@ function ContactCard({ p }: { p: Contact }) {
 type Tab = 'all' | ContactRole;
 
 export default function Contacts() {
-  const { contacts } = useStore();
+  const { contacts, staff } = useStore();
   const [tab, setTab] = useState<Tab>('all');
-  const list = contacts.filter((x) => tab === 'all' || x.role === tab || (tab === 'dean' && x.role === 'other'));
+  const match = (x: Contact) => tab === 'all' || x.role === tab || (tab === 'dean' && x.role === 'other');
+  const list = contacts.filter(match);
+  const official = staff.filter(match);
 
   return (
     <Screen wide>
@@ -48,7 +50,18 @@ export default function Contacts() {
         ]}
       />
       <View style={{ height: 16 }} />
-      {list.length ? (
+      {official.length ? (
+        <>
+          <SectionTitle title="Справочник университета" right="от деканата" style={{ marginTop: 0 }} />
+          <Grid min={320} max={3}>
+            {official.map((p) => (
+              <ContactCard key={p.id} p={p} official />
+            ))}
+          </Grid>
+          {list.length ? <SectionTitle title="Мои контакты" /> : null}
+        </>
+      ) : null}
+      {list.length || official.length ? (
         <Grid min={320} max={3}>{list.map((p) => <ContactCard key={p.id} p={p} />)}</Grid>
       ) : (
         <>

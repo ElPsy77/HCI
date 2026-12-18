@@ -9,7 +9,7 @@ import { useTheme } from '../../../theme/theme';
 export default function Gap() {
   const { c } = useTheme();
   const p = useLocalSearchParams<{ date?: string; from?: string; to?: string }>();
-  const { lessons, bookings, tasks, now } = useStore();
+  const { lessons, bookings, tasks, now, closures } = useStore();
   const day = p.date ? new Date(p.date) : now;
   const gap = gapsOn(lessons, day).find((g) => !p.from || g.from === p.from) ?? gapsOn(lessons, day)[0];
 
@@ -32,7 +32,7 @@ export default function Gap() {
 
   const m = gap.minutes;
   const floor = Math.floor(parseInt(gap.after.roomId, 10) / 100) || undefined;
-  const rooms = freeRooms(at(day, gap.from), at(day, gap.to), lessons, bookings, floor).slice(0, 10);
+  const rooms = freeRooms(at(day, gap.from), at(day, gap.to), lessons, bookings, floor, closures).slice(0, 10);
   const todo = sortTasks(tasks.filter((t) => !t.done)).slice(0, 2);
 
   return (

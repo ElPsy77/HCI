@@ -3,10 +3,10 @@ import { Fragment, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TimelineClass } from '../../../components/domain';
 import { IconButton } from '../../../components/IconButton';
-import { Button, Card, Header, Hint, Screen, SectionTitle, Segmented, Txt, Grid } from '../../../components/ui';
+import { Button, Card, Dialog, Header, Hint, Screen, SectionTitle, Segmented, Txt, Grid } from '../../../components/ui';
 import { ClassKind, lessonsOn } from '../../../data/model';
-import { addDays, dayMonth, dayMonthShort, plural, sameDay, toMin, WEEKDAYS_FULL, WEEKDAYS_SHORT, weekdayOf, mondayOf, nowMin } from '../../../lib/time';
-import { useStore } from '../../../state/store';
+import { addDays, ago, dayMonth, dayMonthShort, plural, sameDay, toMin, WEEKDAYS_FULL, WEEKDAYS_SHORT, weekdayOf, mondayOf, nowMin } from '../../../lib/time';
+import { findGroup, useStore } from '../../../state/store';
 import { useTheme } from '../../../theme/theme';
 
 const fmtGap = (m: number) => `${Math.floor(m / 60) ? `${Math.floor(m / 60)} ч ` : ''}${m % 60 ? `${m % 60} мин` : ''}`.trim();
@@ -52,7 +52,10 @@ function DayStrip({ days, value, onChange, now }: { days: Date[]; value: Date; o
 export default function Schedule() {
   const { c } = useTheme();
   const params = useLocalSearchParams<{ kinds?: string; teacher?: string }>();
-  const { lessons, now, profile } = useStore();
+  const { lessons, now, profile, groupSchedules, scheduleImportedAt, importGroupSchedule } = useStore();
+  const [askImport, setAskImport] = useState(false);
+  const published = profile ? findGroup(groupSchedules, profile.group) : undefined;
+  const hasUpdate = !!published?.publishedAt && published.lessons.length > 0 && (!scheduleImportedAt || published.publishedAt > scheduleImportedAt);
   const [mode, setMode] = useState<'day' | 'week'>('day');
   const [day, setDay] = useState(() => new Date(now));
 
@@ -83,7 +86,19 @@ export default function Schedule() {
         }
       />
 
-      {lessons.length === 0 ? (
+      {hasUpdate ? (
+        <Card tone="success" style={{ padding: 18, marginBottom: 16 }}>
+          <Txt size={16} weight="bold">
+            Деканат опубликовал расписание {profile?.group}
+          </Txt>
+          <Txt size={13} color={c.secondary} style={{ marginTop: 6 }}>
+            {published!.lessons.length} {plural(published!.lessons.length, ['занятие', 'занятия', 'занятий'])} в неделю • обновлено {ago(new Date(published!.publishedAt!), now)}
+          </Txt>
+          <Button title="Загрузить расписание группы" icon="download" style={{ marginTop: 14 }} onPress={() => (lessons.length ? setAskImport(true) : importGroupSchedule())} />
+        </Card>
+      ) : null}
+
+      {lessons.length === 0 && !hasUpdate ? (
         <Card tone="soft" style={{ padding: 18, marginBottom: 16 }}>
           <Txt size={16} weight="bold">
             Расписание пока пустое
@@ -226,6 +241,20 @@ export default function Schedule() {
           </Grid>
         </>
       )}
+      <Dialog
+        visible={askImport}
+        onClose={() => setAskImport(false)}
+        title="Заменить расписание?"
+        text="Ваши текущие пары заменятся расписанием, которое опубликовал деканат. Дедлайны и брони останутся."
+        primary={{
+          title: 'Заменить',
+          onPress: () => {
+            setAskImport(false);
+            importGroupSchedule();
+          },
+        }}
+        secondary={{ title: 'Отмена', onPress: () => setAskImport(false) }}
+      />
     </Screen>
   );
 }

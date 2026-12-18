@@ -27,6 +27,7 @@ function Root() {
         <Stack.Screen name="index" />
         <Stack.Screen name="login" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="admin" options={{ animation: 'fade' }} />
       </Stack>
     </WebFrame>
   );

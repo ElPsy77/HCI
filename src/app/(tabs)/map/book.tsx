@@ -15,7 +15,7 @@ const allSlots = Array.from({ length: 25 }, (_, i) => fromMin(8 * 60 + i * 30));
 export default function Book() {
   const { c } = useTheme();
   const { id, date, start: startParam } = useLocalSearchParams<{ id?: string; date?: string; start?: string }>();
-  const { addBooking, lessons, bookings, now } = useStore();
+  const { addBooking, lessons, bookings, now, closures } = useStore();
   const room = roomInfo(id ?? '305');
   const [day, setDay] = useState(() => (date ? startOfDay(new Date(date)) : startOfDay(now)));
   const [start, setStart] = useState<string | undefined>(startParam);
@@ -28,7 +28,7 @@ export default function Book() {
   const slots = allSlots.filter((s) => !isToday || toMin(s) > nowMin(now) - 15);
   const slotBusy = (s: string, h: number) => {
     const a = at(day, s);
-    return roomBusy(room.id, a, new Date(a.getTime() + h * 3600000), lessons, bookings);
+    return roomBusy(room.id, a, new Date(a.getTime() + h * 3600000), lessons, bookings, closures);
   };
   const twoOk = start ? !slotBusy(start, 2).busy : true;
   const endLabel = start ? fromMin(toMin(start) + hours * 60) : '';
@@ -101,7 +101,7 @@ export default function Book() {
       />
       {!twoOk ? (
         <Txt size={11} color={c.secondary} style={{ marginTop: 10 }}>
-          2 часа недоступны: дальше аудитория занята вами
+          2 часа недоступны: дальше аудитория занята
         </Txt>
       ) : null}
 

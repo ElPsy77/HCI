@@ -66,8 +66,8 @@ export type Contact = {
   hours: string;
 };
 
-export type RequestStatus = 'sent' | 'answered' | 'closed';
-export const requestStatusLabel: Record<RequestStatus, string> = { sent: 'Отправлено', answered: 'Есть ответ', closed: 'Закрыто' };
+export type RequestStatus = 'sent' | 'review' | 'answered' | 'closed';
+export const requestStatusLabel: Record<RequestStatus, string> = { sent: 'Отправлено', review: 'На рассмотрении', answered: 'Есть ответ', closed: 'Закрыто' };
 export type UniRequest = {
   id: string;
   topic: string;
@@ -77,7 +77,40 @@ export type UniRequest = {
   createdAt: string;
   status: RequestStatus;
   note?: string;
+  /** Как отправлено: письмом с почты студента или через Orbis (попадает во входящие панели деканата). */
+  channel?: 'email' | 'app';
+  fromName?: string;
+  fromGroup?: string;
+  /** Ответ деканата из панели (демо). */
+  answer?: string;
+  answeredAt?: string;
+  /** Демо: заявка другого студента — видна только во входящих панели деканата. */
+  other?: boolean;
 };
+
+/* ---------- Данные панели деканата (демо) ---------- */
+
+export type Announcement = {
+  id: string;
+  title: string;
+  text: string;
+  /** 'all' или код группы. */
+  audience: string;
+  important: boolean;
+  createdAt: string;
+};
+
+export type Closure = { id: string; roomId: string; from: string; to: string; reason: string };
+
+export type GroupSchedule = { lessons: Lesson[]; publishedAt?: string; updatedAt?: string };
+
+export const closureReasons = ['Ремонт', 'Мероприятие', 'Экзамен', 'Другое'];
+
+export const announcementFor = (a: Announcement, group?: string) => a.audience === 'all' || (!!group && a.audience.toLowerCase() === group.toLowerCase());
+
+export function activeClosure(roomId: string, start: Date, end: Date, closures: Closure[]) {
+  return closures.find((c) => c.roomId === roomId && new Date(c.from).getTime() < end.getTime() && start.getTime() < new Date(c.to).getTime());
+}
 
 /* ---------- Справочники ---------- */
 
@@ -190,9 +223,11 @@ const overlaps = (a1: number, a2: number, b1: number, b2: number) => a1 < b2 && 
  * Занятость аудитории в интервале по данным, которые есть на телефоне:
  * ваше расписание и ваши брони. В серверной версии сюда добавится общая загрузка.
  */
-export function roomBusy(roomId: string, start: Date, end: Date, lessons: Lesson[], bookings: Booking[]) {
+export function roomBusy(roomId: string, start: Date, end: Date, lessons: Lesson[], bookings: Booking[], closures: Closure[] = []) {
   const s = start.getTime();
   const e = end.getTime();
+  const cl = activeClosure(roomId, start, end, closures);
+  if (cl) return { busy: true as const, closed: true as const, reason: `Закрыта деканатом: ${cl.reason.toLowerCase()}` };
   const b = bookings.find((x) => x.roomId === roomId && overlaps(s, e, new Date(x.start).getTime(), new Date(x.end).getTime()));
   if (b) return { busy: true as const, reason: `Ваша бронь ${hhmm(new Date(b.start))}–${hhmm(new Date(b.end))}` };
   const day = startOfDay(start);
@@ -204,8 +239,12 @@ export function roomBusy(roomId: string, start: Date, end: Date, lessons: Lesson
 }
 
 /** Следующее событие в аудитории сегодня (ваша пара или бронь) — «свободна до …». */
-export function roomFreeUntil(roomId: string, now: Date, lessons: Lesson[], bookings: Booking[]) {
+export function roomFreeUntil(roomId: string, now: Date, lessons: Lesson[], bookings: Booking[], closures: Closure[] = []) {
   const times: number[] = [];
+  for (const c of closures) {
+    const f = new Date(c.from);
+    if (c.roomId === roomId && sameDay(f, now) && f.getTime() > now.getTime()) times.push(f.getHours() * 60 + f.getMinutes());
+  }
   for (const l of lessonsOn(lessons, now)) if (l.roomId === roomId && toMin(l.start) > nowMin(now)) times.push(toMin(l.start));
   for (const b of bookings) {
     const s = new Date(b.start);
@@ -227,8 +266,15 @@ export type Notice = {
   href: string;
 };
 
-export function buildNotices(s: { lessons: Lesson[]; tasks: Task[]; bookings: Booking[]; requests: UniRequest[] }, now = new Date()): Notice[] {
+export function buildNotices(
+  s: { lessons: Lesson[]; tasks: Task[]; bookings: Booking[]; requests: UniRequest[]; announcements?: Announcement[]; group?: string },
+  now = new Date(),
+): Notice[] {
   const out: Notice[] = [];
+  for (const a of s.announcements ?? []) {
+    if (announcementFor(a, s.group) && now.getTime() - new Date(a.createdAt).getTime() < 14 * 86400000)
+      out.push({ id: `ann-${a.id}`, title: a.title, text: a.text, tag: a.important ? 'Важно • деканат' : 'Деканат', tone: a.important ? 'danger' : 'primary', icon: 'bell', at: new Date(a.createdAt), href: `/home/news/${a.id}` });
+  }
   for (const t of s.tasks) {
     const st = taskStatus(t, now);
     const due = new Date(t.due);
@@ -257,6 +303,10 @@ export function buildNotices(s: { lessons: Lesson[]; tasks: Task[]; bookings: Bo
       out.push({ id: `bk-${b.id}`, title: 'Бронь аудитории', text: `Ауд. ${b.roomId} • ${bookingLabel(b, now)}`, tag: 'Карта', tone: 'primary', icon: 'map-pin', at: new Date(Math.min(now.getTime(), st.getTime())), href: '/map/bookings' });
   }
   for (const r of s.requests) {
+    if (r.answeredAt && r.answer && (r.status === 'answered' || r.status === 'closed'))
+      out.push({ id: `ans-${r.id}-${r.answeredAt}`, title: 'Деканат ответил на заявку', text: `${r.topic}: ${r.answer}`, tag: 'Заявки', tone: 'success', icon: 'mail', at: new Date(r.answeredAt), href: `/profile/request/${r.id}` });
+    else if (r.status === 'review')
+      out.push({ id: `rv-${r.id}`, title: 'Заявка на рассмотрении', text: r.topic, tag: 'Заявки', tone: 'primary', icon: 'mail', at: new Date(r.createdAt), href: `/profile/request/${r.id}` });
     if (r.status === 'sent' && now.getTime() - new Date(r.createdAt).getTime() > 3 * 86400000)
       out.push({ id: `rq-${r.id}`, title: 'Нет ответа на заявку', text: `${r.topic} • отправлена ${relDateTime(new Date(r.createdAt), now)}`, tag: 'Заявки', tone: 'warning', icon: 'mail', at: new Date(r.createdAt), href: '/profile/requests' });
   }
@@ -264,8 +314,8 @@ export function buildNotices(s: { lessons: Lesson[]; tasks: Task[]; bookings: Bo
 }
 
 /** Аудитории, свободные в интервале по вашим данным (ваши пары и брони). */
-export function freeRooms(start: Date, end: Date, lessons: Lesson[], bookings: Booking[], floor?: number) {
-  return allRoomIds.filter((id) => (floor ? roomInfo(id).floor === floor : true) && !roomBusy(id, start, end, lessons, bookings).busy);
+export function freeRooms(start: Date, end: Date, lessons: Lesson[], bookings: Booking[], floor?: number, closures: Closure[] = []) {
+  return allRoomIds.filter((id) => (floor ? roomInfo(id).floor === floor : true) && !roomBusy(id, start, end, lessons, bookings, closures).busy);
 }
 
 /* ---------- Маршрут по плану этажа ---------- */
@@ -325,4 +375,4 @@ export const routeMinutes = (roomId: string) => {
   return 1 + (f > 1 ? (f >= 4 ? 1 + Math.ceil(f / 4) : f - 1) : 0) + 1;
 };
 
-export const requestStatusTone: Record<RequestStatus, 'primary' | 'success' | 'neutral'> = { sent: 'primary', answered: 'success', closed: 'neutral' };
+export const requestStatusTone: Record<RequestStatus, 'primary' | 'warning' | 'success' | 'neutral'> = { sent: 'primary', review: 'warning', answered: 'success', closed: 'neutral' };
