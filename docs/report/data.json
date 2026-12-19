@@ -3,7 +3,7 @@
     "number": "N",
     "group": "IT1CCO-2502 ИС",
     "teacher": "Мәулімсейіт Дана Болатбекқызы",
-    "discipline": "[ЗАПОЛНИТЬ: название дисциплины]",
+    "discipline": "Человеко-компьютерное взаимодействие",
     "submitDate": "21.12.2026",
     "members": [
       {
@@ -87,7 +87,8 @@
         }
       ],
       "agreed": "Karimbaev M. I., Kuspan A. B.",
-      "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo_en.mp4"
+      "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo_en.mp4",
+      "discipline": "Human–Computer Interaction"
     }
   }
 }

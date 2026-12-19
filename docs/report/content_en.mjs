@@ -106,6 +106,7 @@ export function build(d, R, diagrams, shots) {
   add(`<section class="title">
   <div class="t-top">International Information Technology University (IITU)</div>
   <div class="t-mid">
+    <div class="t-disc">Discipline: ${T.discipline}</div>
     <div class="t-name">FINAL PROJECT REPORT</div>
     <div class="t-proj">Orbis — a mobile assistant for IITU students<br>with a cloud AI assistant based on Gemini</div>
   </div>

@@ -96,7 +96,7 @@ pres.addSection({ title: SEC.intro });
   s.addText(T('Orbis — помощник студента МУИТ с облачным ИИ-ассистентом', 'Orbis — an IITU student assistant with a cloud AI assistant'), { placeholder: 'title' });
   s.addText(
     [
-      { text: T('Финальный проект CloudFP', 'CloudFP final project') + (n.team.number === 'N' ? '' : T(' · команда № ', ' · team ') + n.team.number), options: { breakLine: true } },
+      { text: T('Финальный проект CloudFP', 'CloudFP final project') + ` · ${team.discipline}` + (n.team.number === 'N' ? '' : T(' · команда № ', ' · team ') + n.team.number), options: { breakLine: true } },
       { text: team.members.map((m) => `${m.name} — ${m.role}`).join('\n'), options: { breakLine: true } },
       { text: `${T('Группа', 'Group')} ${team.group} · ${T('Преподаватель', 'Instructor')}: ${team.teacher}`, options: { breakLine: true } },
       { text: `${n.links.app}  ·  ${n.links.repo} (v1.0)` },
