@@ -39,6 +39,7 @@ module "assistant" {
   redis_url       = data.terraform_remote_state.shared.outputs.redis_rest_url
   redis_token     = data.terraform_remote_state.shared.outputs.redis_rest_token
   redeploy_token  = var.redeploy_token
+  gemini_api_key  = var.gemini_api_key
 }
 
 output "url" { value = module.assistant.url }

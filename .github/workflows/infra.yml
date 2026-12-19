@@ -1,0 +1,74 @@
+name: Infrastructure (Terraform)
+
+# Создаёт и обновляет инфраструктуру ассистента: Upstash Redis (shared) и проекты Vercel (prod/dev).
+# State — в HCP Terraform. Секреты репозитория: TF_API_TOKEN, VERCEL_API_TOKEN,
+# UPSTASH_EMAIL, UPSTASH_API_KEY, GEMINI_API_KEY. Переменные: VERCEL_TEAM_ID, TF_CLOUD_ORGANIZATION (необязательно).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Что развернуть"
+        type: choice
+        options: [shared+prod, shared, prod, dev]
+        default: shared+prod
+      action:
+        description: "plan или apply"
+        type: choice
+        options: [apply, plan]
+        default: apply
+  push:
+    branches: [main]
+    paths: ["server/**", "terraform/**"]
+
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    env:
+      TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+      TF_CLOUD_ORGANIZATION: ${{ vars.TF_CLOUD_ORGANIZATION }}
+      VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
+      VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID || 'team_szElHBz0aODrmI0XZTQikIPW' }}
+      UPSTASH_EMAIL: ${{ secrets.UPSTASH_EMAIL }}
+      UPSTASH_API_KEY: ${{ secrets.UPSTASH_API_KEY }}
+      TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+      TARGET: ${{ inputs.target || 'prod' }}
+      ACTION: ${{ inputs.action || 'apply' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Check secrets
+        id: check
+        run: |
+          missing=""
+          for v in TF_TOKEN_app_terraform_io VERCEL_API_TOKEN VERCEL_TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [[ "$TARGET" == *shared* ]]; then for v in UPSTASH_EMAIL UPSTASH_API_KEY; do [ -n "${!v}" ] || missing="$missing $v"; done; fi
+          if [ -n "$missing" ]; then echo "::warning::Не заданы:$missing — пропускаю"; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          [ -n "$TF_VAR_gemini_api_key" ] || echo "::warning::Секрет GEMINI_API_KEY не задан — ассистент будет отвечать ошибкой"
+      - name: shared
+        if: steps.check.outputs.skip != 'true' && contains(env.TARGET, 'shared')
+        run: ./terraform/run.sh shared "$ACTION"
+      - name: prod
+        if: steps.check.outputs.skip != 'true' && contains(env.TARGET, 'prod')
+        run: ./terraform/run.sh prod "$ACTION"
+      - name: dev
+        if: steps.check.outputs.skip != 'true' && env.TARGET == 'dev'
+        run: ./terraform/run.sh dev "$ACTION"
+      - name: Smoke test
+        if: steps.check.outputs.skip != 'true' && env.ACTION == 'apply' && env.TARGET != 'shared'
+        run: |
+          env=$([[ "$TARGET" == dev ]] && echo dev || echo prod)
+          url=$(cd terraform/envs/$env && terraform output -raw url)
+          for i in $(seq 1 12); do curl -fsS "$url/healthz" && exit 0; sleep 10; done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: terraform-${{ github.run_number }}
+          path: deploy-out/
+          if-no-files-found: ignore

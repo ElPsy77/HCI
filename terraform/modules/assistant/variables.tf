@@ -16,3 +16,8 @@ variable "redeploy_token" {
   default     = ""
   description = "Любое новое значение принудительно пересоздаёт деплой (например, после смены ключа Gemini)"
 }
+variable "gemini_api_key" {
+  type      = string
+  default   = ""
+  sensitive = true
+}

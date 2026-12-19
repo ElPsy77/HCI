@@ -12,13 +12,18 @@ terraform/
 State хранится в HCP Terraform (workspaces `orbis-shared`, `orbis-dev`, `orbis-prod`,
 execution mode `local`): в репозиторий state не попадает, токены провайдеров в HCP не передаются.
 
-Порядок развёртывания с нуля:
+Развёртывание с нуля через GitHub Actions (основной способ):
+
+1. Settings → Secrets and variables → Actions → New repository secret:
+   `TF_API_TOKEN` (HCP Terraform), `VERCEL_API_TOKEN`, `UPSTASH_EMAIL`, `UPSTASH_API_KEY`, `GEMINI_API_KEY`.
+2. Actions → «Infrastructure (Terraform)» → Run workflow → `shared+prod`, `apply`.
+3. Дальше каждый push в `server/` или `terraform/` обновляет prod автоматически.
+
+Локально то же самое:
 
 ```bash
-export TF_CLOUD_ORGANIZATION=... TF_TOKEN_app_terraform_io=... VERCEL_API_TOKEN=... VERCEL_TEAM_ID=team_... UPSTASH_EMAIL=... UPSTASH_API_KEY=...
+export TF_TOKEN_app_terraform_io=... VERCEL_API_TOKEN=... VERCEL_TEAM_ID=team_... UPSTASH_EMAIL=... UPSTASH_API_KEY=... TF_VAR_gemini_api_key=...
 ./terraform/run.sh shared apply
 ./terraform/run.sh prod apply
-# в Vercel: Project orbis-iitu-assistant → Settings → Environment Variables → GEMINI_API_KEY (Sensitive, Production)
-TF_VAR_redeploy_token=$(date +%s) ./terraform/run.sh prod apply
 curl https://orbis-iitu-assistant.vercel.app/healthz
 ```

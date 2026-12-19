@@ -30,3 +30,9 @@ variable "redeploy_token" {
   type    = string
   default = ""
 }
+variable "gemini_api_key" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Ключ Gemini API (из секрета GEMINI_API_KEY в GitHub Actions)"
+}
