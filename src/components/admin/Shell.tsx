@@ -15,6 +15,7 @@ export const adminNav: { href: string; label: string; icon: IconName }[] = [
   { href: '/admin/rooms', label: 'Аудитории', icon: 'map-pin' },
   { href: '/admin/requests', label: 'Заявки', icon: 'inbox' },
   { href: '/admin/staff', label: 'Справочник', icon: 'users' },
+  { href: '/admin/monitoring', label: 'Мониторинг ИИ', icon: 'activity' },
 ];
 
 /** Каркас панели деканата: боковое меню на широком экране, лента разделов на телефоне. */

@@ -133,11 +133,11 @@ npx tsc --noEmit
 ```
 
 
-## Облачная часть: ИИ-ассистент (GCP + Gemini)
+## Облачная часть: ИИ-ассистент (Vercel + Gemini)
 
-- `server/` — сервис ассистента (Node 22, без фреймворков) для Cloud Run: `POST /api/assistant`, `GET /healthz`.
-  Отвечает модель Gemini по базе знаний о корпусе и данным студента из приложения; лимиты запросов в Firestore,
-  ключ — в Secret Manager. Тесты: `cd server && npm test`.
-- `terraform/` — вся инфраструктура и окружения dev/prod, см. [terraform/README.md](terraform/README.md).
-- В приложении: Главная → «Спросить ассистента». Адрес сервиса задаётся переменной репозитория `ASSISTANT_URL`
-  (Settings → Secrets and variables → Actions → Variables), её читает сборка веб-версии.
+- `server/` — сервис ассистента (Node 22, без зависимостей) как функция Vercel: `POST /api/assistant`, `GET /healthz`, `GET /api/stats`.
+  Отвечает модель Gemini по базе знаний о корпусе и данным студента из приложения; лимиты и статистика — в Upstash Redis.
+  Тесты: `cd server && npm test`.
+- `terraform/` — инфраструктура и окружения shared/dev/prod, state в HCP Terraform, см. [terraform/README.md](terraform/README.md).
+- Мониторинг: `.github/workflows/monitor.yml` каждые 30 минут проверяет сервис и пороги по `/api/stats`.
+- В приложении: Главная → «Спросить ассистента»; в панели деканата — «Мониторинг».

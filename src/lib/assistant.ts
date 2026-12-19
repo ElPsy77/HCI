@@ -2,10 +2,10 @@ import type { Booking, Closure, Lesson, Profile, Task } from '../data/model';
 import { WEEKDAYS_FULL, WEEKDAYS_SHORT, weekdayOf } from './time';
 
 /**
- * Адрес сервиса ассистента в Cloud Run. Задаётся при сборке через
+ * Адрес сервиса ассистента (функция Vercel). Можно переопределить при сборке через
  * EXPO_PUBLIC_ASSISTANT_URL (GitHub Actions → переменная репозитория ASSISTANT_URL).
  */
-export const ASSISTANT_URL = (process.env.EXPO_PUBLIC_ASSISTANT_URL ?? '').replace(/\/$/, '');
+export const ASSISTANT_URL = (process.env.EXPO_PUBLIC_ASSISTANT_URL || 'https://orbis-iitu-assistant.vercel.app').replace(/\/$/, '');
 
 export type ChatTurn = { role: 'user' | 'model'; text: string };
 

@@ -15,6 +15,12 @@ export function leaks(answer, canary) {
 }
 
 function readBody(req) {
+  // На Vercel тело уже прочитано и доступно как req.body (объект, строка или Buffer).
+  if (req.body !== undefined && req.body !== null) {
+    const raw = typeof req.body === 'string' || Buffer.isBuffer(req.body) ? String(req.body) : JSON.stringify(req.body);
+    if (raw.length > MAX_BODY) return Promise.reject(Object.assign(new Error('too large'), { status: 413 }));
+    return Promise.resolve(raw);
+  }
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
@@ -71,10 +77,18 @@ export function createApp({ config, generate, limiter, log = (o) => console.log(
 
     const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? 'unknown').split(',')[0].trim();
     entry.ipHash = hashIp(ip, config.env);
-    const gate = await limiter.take(entry.ipHash);
+    let gate;
+    try {
+      gate = await limiter.take(entry.ipHash);
+    } catch (e) {
+      // Хранилище лимитов недоступно: пропускаем запрос (fail-open), квоту всё равно ограничивает free tier Gemini.
+      entry.limiterError = String(e.message ?? e).slice(0, 200);
+      gate = { ok: true };
+    }
     if (!gate.ok) {
       entry.status = 429;
       entry.limit = gate.reason;
+      await limiter.record({ status: 429 }).catch(() => {});
       const msg = gate.reason === 'daily' ? 'Дневной лимит ассистента исчерпан, попробуйте завтра.' : 'Слишком много вопросов подряд, подождите несколько минут.';
       return send(res, 429, { error: msg }, { 'retry-after': String(gate.retryAfterSec) });
     }
@@ -92,13 +106,14 @@ export function createApp({ config, generate, limiter, log = (o) => console.log(
         entry.guard = 'leak';
         answer = REFUSAL_LEAK;
       }
-      limiter.record(out.usage).catch(() => {});
       entry.status = 200;
+      await limiter.record({ status: 200, usage: out.usage, latencyMs: Math.round(performance.now() - entry.t0), guard: entry.guard }).catch(() => {});
       return send(res, 200, { id: entry.requestId, answer, model: out.modelVersion, promptVersion: PROMPT_VERSION, ms: entry.modelMs });
     } catch (e) {
       entry.status = 502;
       entry.error = String(e.message ?? e).slice(0, 300);
       entry.upstreamStatus = e.status;
+      await limiter.record({ status: 502 }).catch(() => {});
       return send(res, 502, { error: 'Ассистент временно недоступен. Попробуйте позже.' });
     }
   }
@@ -107,6 +122,7 @@ export function createApp({ config, generate, limiter, log = (o) => console.log(
     const started = performance.now();
     const url = new URL(req.url, 'http://x');
     const entry = { requestId: randomUUID(), method: req.method, path: url.pathname };
+    Object.defineProperty(entry, 't0', { value: started, enumerable: false });
     try {
       const originOk = cors(req, res);
       if (req.method === 'OPTIONS') {
@@ -116,7 +132,12 @@ export function createApp({ config, generate, limiter, log = (o) => console.log(
       }
       if (req.method === 'GET' && (url.pathname === '/healthz' || url.pathname === '/')) {
         entry.status = 200;
-        return send(res, 200, { ok: true, service: 'orbis-assistant', env: config.env, model: config.model, promptVersion: PROMPT_VERSION, limiter: limiter.kind });
+        return send(res, 200, { ok: true, service: 'orbis-assistant', env: config.env, model: config.model, promptVersion: PROMPT_VERSION, limiter: limiter.kind, region: process.env.VERCEL_REGION ?? 'local' });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/stats') {
+        entry.status = 200;
+        const stats = await limiter.stats();
+        return send(res, 200, { env: config.env, model: config.model, promptVersion: PROMPT_VERSION, limits: { perIp: config.perIp, windowSec: config.windowSec, dailyCap: config.dailyCap }, ...stats });
       }
       if (url.pathname === '/api/assistant') {
         if (req.method !== 'POST') {

@@ -1,25 +1,24 @@
-# Инфраструктура Orbis (GCP, Terraform)
+# Инфраструктура Orbis (Vercel + Upstash + HCP Terraform)
 
 ```
 terraform/
-  modules/platform    API, Artifact Registry, Secret Manager, Firestore + TTL, сервисные аккаунты и IAM
-  modules/service     Cloud Run (сервис ассистента), публичный вызов
-  modules/monitoring  uptime check, лог-метрики, алерты, дашборд
-  modules/budget      месячный бюджет с порогами 50/90/100 %
-  stack/              сборка модулей в одно окружение
-  envs/dev, envs/prod корневые модули окружений (backend gcs, prefix orbis/<env>)
-  deploy.sh           развёртывание с нуля (Cloud Shell)
-  destroy.sh          удаление окружения
+  modules/redis       база Upstash Redis (лимиты и статистика)
+  modules/assistant   проект Vercel, переменные окружения, production-деплой из server/
+  envs/shared         одна общая база Redis (бесплатный тариф Upstash — одна база)
+  envs/dev, envs/prod отдельные проекты Vercel; ключи Redis разделены префиксом orbis:<env>
+  run.sh              plan / apply / destroy для окружения
 ```
 
-Развёртывание (Google Cloud Shell, в проекте с привязанным биллингом):
+State хранится в HCP Terraform (workspaces `orbis-shared`, `orbis-dev`, `orbis-prod`,
+execution mode `local`): в репозиторий state не попадает, токены провайдеров в HCP не передаются.
+
+Порядок развёртывания с нуля:
 
 ```bash
-git clone https://github.com/ElPsy77/HCI.git && cd HCI
-./terraform/deploy.sh prod
+export TF_CLOUD_ORGANIZATION=... TF_TOKEN_app_terraform_io=... VERCEL_API_TOKEN=... VERCEL_TEAM_ID=team_... UPSTASH_EMAIL=... UPSTASH_API_KEY=...
+./terraform/run.sh shared apply
+./terraform/run.sh prod apply
+# в Vercel: Project orbis-iitu-assistant → Settings → Environment Variables → GEMINI_API_KEY (Sensitive, Production)
+TF_VAR_redeploy_token=$(date +%s) ./terraform/run.sh prod apply
+curl https://orbis-iitu-assistant.vercel.app/healthz
 ```
-
-Скрипт создаёт бакет `<project>-tfstate` для state (версионирование включено),
-применяет Terraform в два прохода, кладёт ключ Gemini в Secret Manager (ключ
-вводится скрыто и в state не попадает), собирает образ в Cloud Build и печатает
-URL сервиса. План второго прохода сохраняется в `deploy-out/plan-<env>.txt`.

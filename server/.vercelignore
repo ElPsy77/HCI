@@ -3,4 +3,4 @@ test
 scripts
 knowledge
 *.md
-cloudbuild.yaml
+.env*

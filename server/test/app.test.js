@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createApp, leaks } from '../src/app.js';
-import { createMemoryLimiter } from '../src/limiter.js';
+import { createMemoryLimiter, createRedisLimiter, percentile } from '../src/limiter.js';
 import { buildContents, compactContext, neutralize, validate } from '../src/prompt.js';
 import { createGemini } from '../src/gemini.js';
 
@@ -152,4 +152,52 @@ test('T13 клиент Gemini повторяет запрос один раз п
 test('T14 validate: history должен быть массивом', () => {
   assert.equal(validate({ message: 'q', history: 'x' }), 'history должен быть массивом');
   assert.equal(validate({ message: 'q' }), null);
+});
+
+test('T15 Upstash-лимитер: конвейер команд и отказ при превышении', async () => {
+  const calls = [];
+  let ipCount = 0;
+  const fetchImpl = async (url, init) => {
+    const cmds = JSON.parse(init.body);
+    calls.push({ url, auth: init.headers.authorization, cmds });
+    return Response.json(cmds.map((c) => ({ result: c[0] === 'INCR' ? ++ipCount : c[0] === 'HINCRBY' ? 1 : 1 })));
+  };
+  const lim = createRedisLimiter({ url: 'https://redis.example/', token: 't', env: 'test', perIp: 2, windowSec: 600, dailyCap: 100, fetchImpl });
+  assert.equal((await lim.take('h')).ok, true);
+  assert.equal((await lim.take('h')).ok, true);
+  const third = await lim.take('h');
+  assert.equal(third.ok, false);
+  assert.equal(third.reason, 'ip');
+  assert.equal(calls[0].url, 'https://redis.example/pipeline');
+  assert.equal(calls[0].auth, 'Bearer t');
+  assert.match(calls[0].cmds[0][1], /^orbis:test:rl:h:/);
+});
+
+test('T16 /api/stats отдаёт счётчики и перцентили задержки', async () => {
+  const limiter = createMemoryLimiter(config);
+  await withServer({ generate: okGen, limiter }, async (base) => {
+    await fetch(`${base}/api/assistant`, { method: 'POST', headers: ORIGIN, body: JSON.stringify({ message: 'q' }) });
+    const r = await fetch(`${base}/api/stats`, { headers: { origin: 'https://elpsy77.github.io' } });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.days[0].requests, 1);
+    assert.equal(j.days[0].ok, 1);
+    assert.equal(j.latency.samples, 1);
+    assert.ok(j.latency.p95 >= 0);
+  });
+});
+
+test('T17 тело, уже разобранное платформой (req.body), принимается', async () => {
+  const handler = createApp({ config, generate: okGen, limiter: createMemoryLimiter(config), log: () => {} });
+  const out = {};
+  const res = { headersSent: false, setHeader() {}, writeHead(s) { out.status = s; }, end(b) { out.body = b; } };
+  await handler({ method: 'POST', url: '/api/assistant', headers: { origin: 'https://elpsy77.github.io' }, socket: {}, body: { message: 'Где 305?' } }, res);
+  assert.equal(out.status, 200);
+  assert.match(out.body, /305/);
+});
+
+test('T18 percentile', () => {
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 50), 5);
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+  assert.equal(percentile([], 50), null);
 });

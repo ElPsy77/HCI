@@ -1,19 +1,14 @@
-variable "project_id" {
+variable "tfc_organization" {
   type        = string
-  description = "ID проекта GCP"
+  description = "Организация HCP Terraform (та же, что в TF_CLOUD_ORGANIZATION)"
 }
-variable "region" {
+variable "vercel_team" {
+  type        = string
+  description = "ID команды Vercel"
+}
+variable "project_name" {
   type    = string
-  default = "europe-west1"
-}
-variable "deploy_service" {
-  type    = bool
-  default = true
-}
-variable "image" {
-  type        = string
-  default     = ""
-  description = "Полный путь образа в Artifact Registry"
+  default = "orbis-iitu-assistant-dev"
 }
 variable "gemini_model" {
   type    = string
@@ -21,34 +16,17 @@ variable "gemini_model" {
 }
 variable "allowed_origins" {
   type    = list(string)
-  default = ["https://elpsy77.github.io"]
+  default = ["http://localhost:8081", "https://elpsy77.github.io"]
 }
 variable "rate_per_ip" {
   type    = number
-  default = 30
+  default = 60
 }
 variable "daily_cap" {
   type    = number
-  default = 1000
+  default = 200
 }
-variable "max_instances" {
-  type    = number
-  default = 3
-}
-variable "alert_email" {
+variable "redeploy_token" {
   type    = string
   default = ""
-}
-variable "billing_account" {
-  type        = string
-  default     = ""
-  description = "ID платёжного аккаунта для бюджета; пусто — бюджет не создаётся"
-}
-variable "budget_amount" {
-  type    = number
-  default = 5
-}
-variable "budget_currency" {
-  type    = string
-  default = "USD"
 }

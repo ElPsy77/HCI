@@ -1,0 +1,41 @@
+name: Monitor assistant
+
+# Синтетический мониторинг: каждые 30 минут проверяет /healthz и /api/stats.
+# Если проверка не прошла, GitHub присылает письмо о неудачном запуске workflow.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      URL: ${{ vars.ASSISTANT_URL || 'https://orbis-iitu-assistant.vercel.app' }}
+    steps:
+      - name: healthz
+        run: |
+          for i in 1 2 3; do
+            body=$(curl -fsS --max-time 15 -w '\n%{time_total}' "$URL/healthz") && break || sleep 10
+          done
+          echo "$body"
+          echo "$body" | head -1 | grep -q '"ok":true'
+      - name: stats thresholds
+        run: |
+          curl -fsS --max-time 15 "$URL/api/stats" -H 'origin: https://elpsy77.github.io' > stats.json
+          python3 - <<'PY'
+          import json, sys
+          s = json.load(open("stats.json"))
+          today = s["days"][0]
+          p95 = s["latency"]["p95"]
+          print("today:", today, "p95:", p95)
+          problems = []
+          if today["requests"] >= 20 and today["errors"] / today["requests"] > 0.05:
+              problems.append(f"ошибок {today['errors']} из {today['requests']}")
+          if p95 is not None and p95 > 8000:
+              problems.append(f"p95 {p95} мс > 8000 мс")
+          if today["requests"] > 0.8 * s["limits"]["dailyCap"]:
+              problems.append("израсходовано больше 80% дневного лимита")
+          if problems:
+              print("ALERT:", "; ".join(problems)); sys.exit(1)
+          PY
