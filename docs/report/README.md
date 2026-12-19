@@ -5,6 +5,7 @@
 ```bash
 node docs/report/shots.cjs                 # скриншоты живой веб-версии → shots/
 node docs/report/build.mjs                 # PDF отчёта → docs/CloudFP_Команда<N>_Report.pdf и out/numbers.json
+SOFFICE_PY=<путь к soffice.py> node docs/report/docx.cjs   # Word-версия (после build.mjs)
 NODE_PATH=<node_modules с pptxgenjs> APPLY_THEME=<apply_theme.js> node docs/report/slides.cjs   # PPTX
 node docs/report/video.cjs && ffmpeg -i docs/report/out/demo.webm -c:v libx264 -pix_fmt yuv420p docs/demo.mp4
 ```

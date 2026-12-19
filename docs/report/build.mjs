@@ -202,6 +202,8 @@ img.shot-wide { width: 100%; border: 0.5pt solid #999; }
 `;
 
 const body = build(d, R, diagrams, shots);
+// для Word-версии: тот же текст, вместо SVG — ссылки на PNG схем
+writeFileSync(path.join(OUT, 'body.html'), build(d, R, Object.fromEntries(Object.keys(DIAGRAMS).map((k) => [k, `<div class="diagram" data-k="${k}"></div>`])), shots));
 const tocItems = [...body.matchAll(/<h1 id="([^"]+)">(.*?)<\/h1>/g)].map((m) => ({ id: m[1], title: m[2].replace(/<[^>]+>/g, '') }));
 const tocHtml = (pages) =>
   tocItems

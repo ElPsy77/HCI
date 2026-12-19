@@ -469,7 +469,7 @@ export function build(d, R, diagrams, shots) {
       ['/healthz работает, но ассистент отвечает 502 «GEMINI_API_KEY is not set»', 'не задан секрет GEMINI_API_KEY', 'добавить секрет и перезапустить workflow — переменная и новый деплой создадутся'],
       ['Workflow падает на terraform plan с ошибкой авторизации провайдера', 'workspace HCP переключён в режим remote — план выполняется в HCP без токенов', 'в настройках workspace выбрать Execution Mode: Local'],
       ['В логах limiterError «Upstash HTTP 4xx»', 'исчерпан месячный лимит команд бесплатного Upstash или неверный токен', 'сервис продолжает работать без лимитов (fail-open); проверить базу в консоли Upstash'],
-      ['Деплой Vercel недоступен по уникальному адресу (401)', 'защита развёртываний Vercel для не-production адресов', 'использовать production-адрес <project>.vercel.app'],
+      ['Деплой Vercel недоступен по уникальному адресу (401)', 'защита развёртываний Vercel для не-production адресов', 'использовать production-адрес &lt;project&gt;.vercel.app'],
     ], 'small'),
   );
 
