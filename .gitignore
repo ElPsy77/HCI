@@ -52,3 +52,4 @@ deploy-out/
 
 # server
 server/node_modules/
+docs/report/out/

@@ -1,0 +1,11 @@
+$ terraform -chdir=terraform/envs/shared validate
+Success! The configuration is valid.
+
+$ terraform -chdir=terraform/envs/dev validate
+Success! The configuration is valid.
+
+$ terraform -chdir=terraform/envs/prod validate
+Success! The configuration is valid.
+
+$ terraform fmt -check -recursive terraform
+(нет изменений)

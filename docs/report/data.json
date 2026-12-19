@@ -1,0 +1,30 @@
+{
+  "team": {
+    "number": "N",
+    "group": "[ЗАПОЛНИТЬ: группа]",
+    "teacher": "[ЗАПОЛНИТЬ: ФИО преподавателя]",
+    "discipline": "[ЗАПОЛНИТЬ: название дисциплины]",
+    "submitDate": "21.12.2026",
+    "members": [
+      { "name": "Каримбаев Макжан Искандерович", "role": "Фронтенд и вёрстка, интеграция ассистента, инфраструктура", "did": "Вёрстка экранов приложения на React Native (Expo), веб-версия и PWA, панель деканата, экран ассистента, сервер на Vercel, Terraform, CI/CD", "commits": "{all}*" },
+      { "name": "Асылбек [ЗАПОЛНИТЬ: фамилия и отчество]", "role": "Дизайн и карта корпуса", "did": "Макеты в Figma, схемы этажей главного корпуса, карта кампуса", "commits": "0*" }
+    ],
+    "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo.mp4"
+  },
+  "links": {
+    "repo": "https://github.com/ElPsy77/HCI",
+    "release": "https://github.com/ElPsy77/HCI/releases/tag/v1.0",
+    "app": "https://elpsy77.github.io/HCI/",
+    "api": "https://orbis-iitu-assistant.vercel.app"
+  },
+  "model": { "id": "gemini-3.5-flash-lite", "temperature": 0.2, "topP": 0.9, "maxOutputTokens": 400, "promptVersion": "v1.2" },
+  "limits": { "perIp": 30, "windowMin": 10, "dailyCap": 1000, "messageChars": 600, "historyTurns": 6, "contextChars": 4000, "bodyKb": 16, "timeoutSec": 20 },
+  "prompt": { "systemChars": 4032, "userCharsExample": 1355, "tokensEstimate": 1600, "outputTokensEstimate": 100 },
+  "measured": {
+    "unitTests": { "total": 18, "pass": 18 },
+    "localBench": { "file": "eval/results/load-local-stub.json" },
+    "remoteLoad": { "file": "eval/results/load-remote.json" },
+    "eval": { "file": "eval/results/eval-latest.json", "cases": 26 }
+  },
+  "accessDate": "19.12.2026"
+}

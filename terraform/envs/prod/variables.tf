@@ -12,7 +12,7 @@ variable "project_name" {
 }
 variable "gemini_model" {
   type    = string
-  default = "gemini-2.5-flash-lite"
+  default = "gemini-3.5-flash-lite"
 }
 variable "allowed_origins" {
   type    = list(string)
