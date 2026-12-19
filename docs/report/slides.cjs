@@ -366,8 +366,27 @@ pres.addSection({ title: 'Итоги' });
   s.addNotes('Вопросы.');
 }
 
+// Просмотрщик iOS (Quick Look/Keynote) путает фигуры с одинаковыми id на разных слайдах,
+// поэтому id фигур делаются уникальными во всей презентации: слайд N → N*1000 + порядковый номер (pptxgenjs иногда повторяет id и внутри слайда).
+async function uniqueShapeIds(file) {
+  const JSZip = require('jszip');
+  const zip = await JSZip.loadAsync(fs.readFileSync(file));
+  for (const name of Object.keys(zip.files)) {
+    const m = name.match(/^ppt\/slides\/slide(\d+)\.xml$/);
+    if (!m) continue;
+    let next = Number(m[1]) * 1000;
+    const xml = await zip.file(name).async('string');
+    zip.file(name, xml.replace(/(<p:cNvPr id=")(\d+)(")/g, (_, a, _id, b) => `${a}${++next}${b}`));
+  }
+  // без записей папок: такие архивы плохо открываются облачными сервисами
+  const out = new JSZip();
+  for (const [name, f] of Object.entries(zip.files)) if (!f.dir) out.file(name, await f.async('uint8array'), { createFolders: false });
+  fs.writeFileSync(file, await out.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
+}
+
 (async () => {
   await pres.writeFile({ fileName: OUTFILE });
   await applyTheme(OUTFILE, THEME);
+  await uniqueShapeIds(OUTFILE);
   console.log(OUTFILE);
 })();

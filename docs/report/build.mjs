@@ -177,10 +177,12 @@ figcaption { font-size: 12pt; margin-top: 4pt; }
 .diagram-arch svg { max-height: 150mm; }
 .diagram-dfd svg { max-height: 140mm; }
 .diagram-seq svg { max-height: 150mm; }
+img.shot-row { height: 56mm; margin: 0 2mm; border: 0.5pt solid #999; }
 img.shot { height: 105mm; border: 0.5pt solid #999; }
 img.shot-wide { width: 100%; border: 0.5pt solid #999; }
 .placeholder { border: 1pt dashed #b45309; padding: 30mm 10mm; }
 .todo { background: #fde68a; }
+.nw { white-space: nowrap; }
 .title { height: 257mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; page-break-after: always; }
 .t-top { font-size: 13pt; font-weight: bold; }
 .t-mid { margin-top: 10mm; }
