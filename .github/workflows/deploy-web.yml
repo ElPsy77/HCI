@@ -23,6 +23,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
+        env:
+          # Адрес сервиса ассистента в Cloud Run (Settings → Variables → ASSISTANT_URL)
+          EXPO_PUBLIC_ASSISTANT_URL: ${{ vars.ASSISTANT_URL }}
       - name: Publish dist to gh-pages branch
         run: |
           cd dist

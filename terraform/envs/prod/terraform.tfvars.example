@@ -1,0 +1,11 @@
+project_id      = "orbis-iitu-123456"
+region          = "europe-west1"
+gemini_model    = "gemini-2.5-flash-lite"
+allowed_origins = ["https://elpsy77.github.io"]
+rate_per_ip     = 30
+daily_cap       = 1000
+max_instances   = 3
+alert_email     = "team@example.com"
+billing_account = "000000-000000-000000"
+budget_amount   = 5
+budget_currency = "USD"

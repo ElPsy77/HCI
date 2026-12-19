@@ -1,0 +1,8 @@
+# Сборка образа ассистента. Запускается из terraform/deploy.sh:
+# gcloud builds submit server --config server/cloudbuild.yaml --substitutions _IMAGE=...
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+options:
+  logging: CLOUD_LOGGING_ONLY

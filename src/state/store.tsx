@@ -23,6 +23,8 @@ export type Settings = {
   remindClass: boolean;
   remindMinutes: 15 | 30;
   remindDeadlines: boolean;
+  /** Передавать ли ассистенту расписание и дедлайны (без ФИО). */
+  shareWithAssistant?: boolean;
 };
 
 type Data = {

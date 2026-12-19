@@ -123,6 +123,21 @@ export default function Home() {
         {fullDate(now)} • План на сегодня
       </Txt>
 
+      <Card onPress={() => router.push('/home/assistant')} style={{ marginBottom: 14 }} accessibilityLabel="Спросить ассистента Orbis">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconBox name="message-circle" tone="purple" />
+          <View style={{ flex: 1 }}>
+            <Txt size={15} weight="semibold">
+              Спросить ассистента
+            </Txt>
+            <Txt size={12} color={c.secondary} style={{ marginTop: 2 }} numberOfLines={1}>
+              Где аудитория, какая следующая пара, как заказать справку
+            </Txt>
+          </View>
+          <Feather name="chevron-right" size={18} color={c.secondary} />
+        </View>
+      </Card>
+
       {news.length ? (
         <>
           <SectionTitle title="Объявления деканата" right="Все" onRight={() => router.push('/home/news')} />
