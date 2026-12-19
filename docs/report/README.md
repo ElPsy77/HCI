@@ -9,7 +9,8 @@ node docs/report/shots.cjs                 # скриншоты живой ве�
 node docs/report/build.mjs                 # PDF отчёта → docs/CloudFP_Команда<N>_Report.pdf и out/numbers.json
 REPORT_LANG=en node docs/report/build.mjs  # → docs/CloudFP_Orbis_Report_EN.pdf (out/en)
 SOFFICE_PY=<путь к soffice.py> [REPORT_LANG=en] node docs/report/docx.cjs   # Word-версия (после build.mjs)
-NODE_PATH=<node_modules с pptxgenjs> APPLY_THEME=<apply_theme.js> [SLIDES_LANG=en] node docs/report/slides.cjs   # PPTX
+NODE_PATH=<node_modules с pptxgenjs> APPLY_THEME=<apply_theme.js> [SLIDES_LANG=en] node docs/report/slides.cjs   # PPTX (заметки докладчика — из speech.cjs)
+NODE_PATH=$(npm root -g) node docs/report/speech-doc.cjs   # речь по слайдам RU+EN → docs/CloudFP_Speech_RU_EN.docx
 [VIDEO_LANG=en] node docs/report/video.cjs  # out/demo.webm или out/demo-en.webm
 ffmpeg -i docs/report/out/demo.webm -c:v libx264 -pix_fmt yuv420p -movflags +faststart docs/demo.mp4   # demo_en.mp4 для английской
 ffmpeg -ss 7 -i docs/demo.mp4 -frames:v 1 docs/report/out/poster-demo.png   # обложка видео на слайде (poster-demo-en.png)

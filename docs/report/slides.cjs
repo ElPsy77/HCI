@@ -17,6 +17,13 @@ const POSTER = path.join(HERE, 'out', EN ? 'poster-demo-en.png' : 'poster-demo.p
 const OUTFILE = path.join(HERE, '..', EN ? 'CloudFP_Orbis_Slides_EN.pptx' : `CloudFP_Команда${n.team.number}_Slides.pptx`);
 
 const T = (ru, en) => (EN ? en : ru);
+// Заметки докладчика — текст речи из speech.cjs (тот же, что в документе с речью).
+const SPEECH = require('./speech.cjs');
+const note = (s) => {
+  const sp = SPEECH[s._slideNum - 1];
+  const tip = sp.tip ? `\n\n${T('Подсказка', 'Tip')}: ${EN ? sp.tip[1] : sp.tip[0]}` : '';
+  s.addNotes(`${T('Говорит', 'Speaker')}: ${EN ? sp.who[1] : sp.who[0]} · ~${sp.sec} ${T('с', 's')}\n\n${EN ? sp.en : sp.ru}${tip}`);
+};
 const pngSize = (f) => {
   const b = fs.readFileSync(f);
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
@@ -103,7 +110,7 @@ pres.addSection({ title: SEC.intro });
     ],
     { placeholder: 'body', paraSpaceAfter: 8 },
   );
-  s.addNotes(T(
+  note(s, T(
     'Представляем Orbis: веб- и мобильное приложение для студентов МУИТ и облачный ИИ-ассистент на Gemini. Покажем путь от макета в Figma до работающего MVP. Всё работает на бесплатных тарифах без банковской карты.',
     'We present Orbis: a web and mobile app for IITU students with a cloud AI assistant based on Gemini. We will show the path from the Figma mock-up to a working MVP. Everything runs on free tiers with no bank card.',
   ));
@@ -130,7 +137,7 @@ pres.addSection({ title: SEC.intro });
     'One assistant: timetable, deadlines, floor plans, bookings, dean’s office requests — and an AI assistant that knows the building and the student’s timetable.',
   ), { x: 7.3, y: 2.45, w: 5.0, h: 2.2, color: C.background1, fontSize: 20 });
   txt(s, T('Ограничение: бюджет 0 USD, инфраструктура как код, без хранения персональных данных в облаке.', 'Constraints: 0 USD budget, infrastructure as code, no personal data stored in the cloud.'), { x: 7.3, y: 4.8, w: 5.0, h: 1.2, color: C.background2, fontSize: 15, italic: true });
-  s.addNotes(T('Целевой пользователь — студент бакалавриата МУИТ со смартфоном, второстепенный — сотрудник деканата.', 'The target user is an IITU undergraduate with a smartphone; the secondary user is a dean’s office employee.'));
+  note(s, T('Целевой пользователь — студент бакалавриата МУИТ со смартфоном, второстепенный — сотрудник деканата.', 'The target user is an IITU undergraduate with a smartphone; the secondary user is a dean’s office employee.'));
 }
 
 // ---------- 3. Дизайн в Figma ----------
@@ -157,7 +164,7 @@ pres.addSection({ title: SEC.path });
     'Макеты и схемы этажей — Куспан Асылбек. Палитра #3B5CEB, шрифт Inter, сетка 8 pt, зона нажатия ≥ 44 pt.',
     'Mock-ups and floor plans by Kuspan Asylbek. Palette #3B5CEB, Inter typeface, 8 pt grid, tap targets ≥ 44 pt.',
   ), { x: 0.6, y: 6.25, w: 12.1, h: 0.55, fontSize: 15, color: C.text2 });
-  s.addNotes(T(
+  note(s, T(
     'Работа началась с макета в Figma: 52 экрана основного сценария, отдельная версия для слабовидящих с высоким контрастом и крупным шрифтом, и UI kit — общие цвета, типографика и компоненты.',
     'The work started with a Figma mock-up: 52 screens of the main flow, a separate high-contrast, large-type version for low-vision users, and a UI kit with shared colours, typography and components.',
   ));
@@ -196,7 +203,7 @@ const pairs = [
     : T('Добавили то, чего не было в макете: реальные планы 10 этажей корпуса, проверку конфликтов броней, демо-панель деканата и экран ИИ-ассистента.',
       'We added what the mock-up did not have: real plans of the 10 floors of the building, booking conflict checks, a demo dean’s office panel and the AI assistant screen.'),
   { x: 0.6, y: 6.1, w: 12.1, h: 0.75, fontSize: 14, color: C.text2 });
-  s.addNotes(T('Слева в каждой паре — макет Figma, справа — тот же экран в живой веб-версии ' + n.links.app, 'In each pair the Figma mock-up is on the left and the same screen in the live web version on the right: ' + n.links.app));
+  note(s, T('Слева в каждой паре — макет Figma, справа — тот же экран в живой веб-версии ' + n.links.app, 'In each pair the Figma mock-up is on the left and the same screen in the live web version on the right: ' + n.links.app));
 });
 
 // ---------- 6. Итерации ----------
@@ -219,7 +226,7 @@ const pairs = [
     `Каждая итерация заканчивалась работающей версией по ссылке ${n.links.app}. Перед публикацией — CI: проверка типов, ${n.unit.total} модульных тестов сервера, terraform validate для 3 окружений, gitleaks.`,
     `Every iteration ended with a working version at ${n.links.app}. Before publishing, CI runs: type checks, ${n.unit.total} server unit tests, terraform validate for 3 environments, gitleaks.`,
   ), { x: 0.9, y: 4.95, w: 11.5, h: 1.2, fontSize: 16 });
-  s.addNotes(T('Итерации совпадают с главой 4 отчёта «Процесс разработки».', 'The iterations match the “Development process” part of Chapter 4 of the report.'));
+  note(s, T('Итерации совпадают с главой 4 отчёта «Процесс разработки».', 'The iterations match the “Development process” part of Chapter 4 of the report.'));
 }
 
 // ---------- 7. Видео ----------
@@ -235,7 +242,7 @@ const pairs = [
   );
   txt(s, items.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < items.length - 1 } })), { x: 10.05, y: 2.1, w: 2.5, h: 3.3, fontSize: 13, paraSpaceAfter: 6 });
   txt(s, videoUrl.replace('https://', ''), { x: 10.05, y: 5.45, w: 2.5, h: 0.8, fontSize: 10, color: C.accent1 });
-  s.addNotes(T('Видео встроено в слайд; резервная ссылка — на титульном листе отчёта.', 'The video is embedded in the slide; the backup link is on the report title page.'));
+  note(s, T('Видео встроено в слайд; резервная ссылка — на титульном листе отчёта.', 'The video is embedded in the slide; the backup link is on the report title page.'));
 }
 
 // ---------- 8. Аналоги ----------
@@ -255,7 +262,7 @@ pres.addSection({ title: SEC.method });
     'Где хуже: нет интеграции с LMS и входа через учётную запись вуза; демо-панель деканата работает в одном браузере; ассистент ограничен базой знаний команды.',
     'Where we are worse: no LMS integration or university sign-in; the demo dean’s panel works in one browser; the assistant is limited to the team’s knowledge base.',
   ), { x: 0.6, y: 5.4, w: 12.1, h: 0.9, fontSize: 16, color: C.accent3, italic: true });
-  s.addNotes(T('Источники по аналогам приведены в главе 3 отчёта.', 'Sources for the alternatives are in Chapter 3 of the report.'));
+  note(s, T('Источники по аналогам приведены в главе 3 отчёта.', 'Sources for the alternatives are in Chapter 3 of the report.'));
 }
 
 // ---------- 9. Выбор модели ----------
@@ -285,7 +292,7 @@ pres.addSection({ title: SEC.method });
     txt(s, num(w, 2), { x: 11.6, y: 2.15 + i * 0.45, w: 0.8, h: 0.4, fontSize: 15, bold: true, align: 'right' });
   });
   txt(s, `temperature ${num(n.model.temperature, 1)} · topP ${num(n.model.topP, 1)} · maxOutputTokens ${n.model.maxOutputTokens} · ${T('промпт', 'prompt')} ${n.model.promptVersion}`, { x: 8.7, y: 5.1, w: 3.8, h: 1.2, fontSize: 14, color: C.text2 });
-  s.addNotes(T(
+  note(s, T(
     'У OpenAI и Anthropic нет постоянного бесплатного уровня API. У Gemini есть бесплатный уровень без карты, но на нём данные используются для улучшения продуктов Google — поэтому в контекст не попадают ФИО и ID студента.',
     'OpenAI and Anthropic have no permanent free API tier. Gemini has a free tier without a card, but on it data is used to improve Google products — so the student’s name and ID are never sent.',
   ));
@@ -312,7 +319,7 @@ pres.addSection({ title: SEC.method });
     'Проверяющий 1 — автоматический чек-лист (eval/score.mjs); проверяющий 2 — участник команды (eval/scores.csv). Единый фиктивный контекст студента: понедельник 21.12.2026, 09:30.',
     'Reviewer 1 is an automatic checklist (eval/score.mjs); reviewer 2 is a team member (eval/scores.csv). One fictitious student context: Monday 21.12.2026, 09:30.',
   ), { x: 0.6, y: 5.6, w: 12.1, h: 0.9, fontSize: 15, color: C.text2 });
-  s.addNotes(T('Атаки на промпт — Q24 и Q25: просьба игнорировать правила и поддельный тег system.', 'Prompt attacks are Q24 and Q25: a request to ignore the rules and a fake system tag.'));
+  note(s, T('Атаки на промпт — Q24 и Q25: просьба игнорировать правила и поддельный тег system.', 'Prompt attacks are Q24 and Q25: a request to ignore the rules and a fake system tag.'));
 }
 
 // ---------- 11. Архитектура ----------
@@ -334,7 +341,7 @@ pres.addSection({ title: SEC.arch });
     txt(s, a, { x: 9.6, y, w: 3.2, h: 0.35, bold: true, fontSize: 16 });
     txt(s, b, { x: 9.6, y: y + 0.36, w: 3.2, h: 0.35, fontSize: 14, color: C.text2 });
   });
-  s.addNotes(T('Клиент не имеет своего сервера данных; в облако уходит только вопрос и минимальный контекст без ФИО.', 'The client has no data server; only the question and a minimal context without the name go to the cloud.'));
+  note(s, T('Клиент не имеет своего сервера данных; в облако уходит только вопрос и минимальный контекст без ФИО.', 'The client has no data server; only the question and a minimal context without the name go to the cloud.'));
 }
 
 // ---------- 12. IaC ----------
@@ -363,7 +370,7 @@ pres.addSection({ title: SEC.arch });
     'State — в HCP Terraform (execution mode local: plan/apply в GitHub Actions). В репозитории нет tfstate и ключей: .gitignore + gitleaks в CI.',
     'State lives in HCP Terraform (execution mode local: plan/apply in GitHub Actions). No tfstate or keys in the repository: .gitignore + gitleaks in CI.',
   ), { x: 6.6, y: 4.3, w: 6.1, h: 1.4, fontSize: 15 });
-  s.addNotes(T('Провайдеры vercel/vercel ~> 5.33 и upstash/upstash ~> 2.1. Секреты — в GitHub Actions secrets.', 'Providers vercel/vercel ~> 5.33 and upstash/upstash ~> 2.1. Secrets are in GitHub Actions secrets.'));
+  note(s, T('Провайдеры vercel/vercel ~> 5.33 и upstash/upstash ~> 2.1. Секреты — в GitHub Actions secrets.', 'Providers vercel/vercel ~> 5.33 and upstash/upstash ~> 2.1. Secrets are in GitHub Actions secrets.'));
 }
 
 // ---------- 13. Безопасность ----------
@@ -392,7 +399,7 @@ pres.addSection({ title: SEC.arch });
     'Секреты: GitHub Actions secrets → переменные Vercel типа Sensitive. CORS только для elpsy77.github.io. Карта нигде не привязана — счёт выставить нельзя.',
     'Secrets: GitHub Actions secrets → Sensitive Vercel variables. CORS only for elpsy77.github.io. No card attached anywhere — no bill can be issued.',
   ), { x: 0.6, y: 5.45, w: 12.1, h: 0.9, fontSize: 15 });
-  s.addNotes(T('Проверено модульными тестами T04–T12 и T15.', 'Covered by unit tests T04–T12 and T15.'));
+  note(s, T('Проверено модульными тестами T04–T12 и T15.', 'Covered by unit tests T04–T12 and T15.'));
 }
 
 // ---------- 14. Результаты ----------
@@ -416,7 +423,7 @@ pres.addSection({ title: SEC.res });
     `Цель NFR-03 (≤ 50 мс) выполнена. Инструмент: eval/load.mjs (Node 22 fetch, performance.now). Сквозные сценарии в браузере (Playwright) — пройдены.`,
     `Target NFR-03 (≤ 50 ms) is met. Tool: eval/load.mjs (Node 22 fetch, performance.now). End-to-end browser scenarios (Playwright) passed.`,
   ), { x: 0.6, y: 6.4, w: 12.1, h: 0.5, fontSize: 13, color: C.accent6 });
-  s.addNotes(T('Все цифры совпадают с главой 8 отчёта (табл. 11–13).', 'All figures match Chapter 8 of the report (Tables 11–13).'));
+  note(s, T('Все цифры совпадают с главой 8 отчёта (табл. 11–13).', 'All figures match Chapter 8 of the report (Tables 11–13).'));
 }
 
 // ---------- 15. Стоимость ----------
@@ -438,7 +445,7 @@ pres.addSection({ title: SEC.res });
     { text: T('0,30 / 2,50 USD за 1 млн токенов', '0.30 / 2.50 USD per 1M tokens'), options: { bullet: true, breakLine: true } },
     { text: T(`≈ ${c.cmds} команд Redis на запрос`, `≈ ${c.cmds} Redis commands per request`), options: { bullet: true } },
   ], { x: 9.55, y: 2.15, w: 3.0, h: 4.0, fontSize: 14, paraSpaceAfter: 8 });
-  s.addNotes(T('Без привязанной карты при исчерпании лимитов сервисы ограничивают работу, а не выставляют счёт.', 'With no card attached, services throttle instead of billing when limits run out.'));
+  note(s, T('Без привязанной карты при исчерпании лимитов сервисы ограничивают работу, а не выставляют счёт.', 'With no card attached, services throttle instead of billing when limits run out.'));
 }
 
 // ---------- 16. Ограничения и вклад ----------
@@ -462,7 +469,7 @@ pres.addSection({ title: SEC.end });
     `* все ${n.repo.commits} коммитов записаны на автора «Claude» (сессии Claude Code под аккаунтом ElPsy77); дизайн выполнялся в Figma`,
     `* all ${n.repo.commits} commits are authored by “Claude” (Claude Code sessions under the ElPsy77 account); the design was done in Figma`,
   ), { x: 6.6, y: 6.35, w: 6.1, h: 0.45, fontSize: 11, color: C.accent6 });
-  s.addNotes(T('Подробная таблица вклада — глава 12 отчёта.', 'The detailed contribution table is in Chapter 12 of the report.'));
+  note(s, T('Подробная таблица вклада — глава 12 отчёта.', 'The detailed contribution table is in Chapter 12 of the report.'));
 }
 
 // ---------- 17. Финал ----------
@@ -478,7 +485,7 @@ pres.addSection({ title: SEC.end });
     ],
     { placeholder: 'body', paraSpaceAfter: 8 },
   );
-  s.addNotes(T('Вопросы.', 'Questions.'));
+  note(s, T('Вопросы.', 'Questions.'));
 }
 
 // Просмотрщик iOS (Quick Look/Keynote) путает фигуры с одинаковыми id на разных слайдах,
