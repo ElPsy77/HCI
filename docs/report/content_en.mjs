@@ -116,7 +116,7 @@ export function build(d, R, diagrams, shots) {
     <tr><td>Submission date</td><td>${d.team.submitDate}</td></tr>
     <tr><td>Repository (tag v1.0)</td><td>${L.repo} — release ${L.release}</td></tr>
     <tr><td>Application</td><td>${L.app}<br>Assistant API: ${L.api}</td></tr>
-    <tr><td>Video (up to 90 s)</td><td>${d.team.videoUrl}</td></tr>
+    <tr><td>Video (up to 90 s)</td><td>${T.videoUrl}</td></tr>
   </table>
   <div class="t-bottom">Almaty, 2026</div>
 </section>`);
@@ -211,7 +211,7 @@ export function build(d, R, diagrams, shots) {
   // ---------- 4. Methodology ----------
   H1('ch4', '4. Methodology');
   P(
-    `<b>Development process.</b> The work was done in short iterations, each ending with a working version: (1) moving the Figma mock-ups into an Expo application; (2) web version and PWA on GitHub Pages; (3) real map and floor plans; (4) serverless MVP — local storage, reminders, bookings with conflict checks; (5) responsive layout for phones, tablets and desktop; (6) demo dean’s office panel; (7) cloud AI assistant, Terraform and monitoring. Every change goes through CI (Ch. 8) before publication; tasks were split by role (Ch. 12).`,
+    `<b>Development process.</b> The work was done in short iterations, each ending with a working version: (1) moving the Figma mock-ups (52 screens, their low-vision version and a UI kit) into an Expo application; (2) web version and PWA on GitHub Pages; (3) real map and floor plans; (4) serverless MVP — local storage, reminders, bookings with conflict checks; (5) responsive layout for phones, tablets and desktop; (6) demo dean’s office panel; (7) cloud AI assistant, Terraform and monitoring. Every change goes through CI (Ch. 8) before publication; tasks were split by role (Ch. 12).`,
     `<b>Choice of provider and model.</b> Candidates: Gemini 3.5 Flash-Lite and Gemini 3.5 Flash (Google), small models from OpenAI and Anthropic, and a local open-source model via Ollama. The criteria and weights follow from the project constraints: the most important are the ability to work for free without a bank card and sufficient quality in Russian. The team gave scores from 1 to 5; the facts behind them are referenced (${t('matrix')}).`,
   );
   const { W, cand } = MATRIX;

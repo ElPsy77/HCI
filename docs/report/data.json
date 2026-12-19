@@ -1,8 +1,8 @@
 {
   "team": {
     "number": "N",
-    "group": "[ЗАПОЛНИТЬ: группа]",
-    "teacher": "[ЗАПОЛНИТЬ: ФИО преподавателя]",
+    "group": "IT1CCO-2502 ИС",
+    "teacher": "Мәулімсейіт Дана Болатбекқызы",
     "discipline": "[ЗАПОЛНИТЬ: название дисциплины]",
     "submitDate": "21.12.2026",
     "members": [
@@ -13,13 +13,14 @@
         "commits": "{all}*"
       },
       {
-        "name": "Асылбек [ЗАПОЛНИТЬ: фамилия и отчество]",
+        "name": "Куспан Асылбек Болатұлы",
         "role": "Дизайн и карта корпуса",
         "did": "Макеты в Figma, схемы этажей главного корпуса, карта кампуса",
         "commits": "0*"
       }
     ],
-    "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo.mp4"
+    "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo.mp4",
+    "agreed": "Каримбаев М. И., Куспан А. Б."
   },
   "links": {
     "repo": "https://github.com/ElPsy77/HCI",
@@ -85,7 +86,8 @@
           "commits": "0*"
         }
       ],
-      "agreed": "Karimbaev M. I., Kuspan A. B."
+      "agreed": "Karimbaev M. I., Kuspan A. B.",
+      "videoUrl": "https://github.com/ElPsy77/HCI/blob/main/docs/demo_en.mp4"
     }
   }
 }
