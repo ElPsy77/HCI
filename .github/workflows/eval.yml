@@ -1,0 +1,80 @@
+name: Evaluate assistant (Gemini)
+
+# Запускает сервис ассистента прямо в раннере GitHub Actions с ключом из секрета GEMINI_API_KEY
+# и прогоняет тестовый набор (eval/run.mjs) и замер времени ответа (eval/load.mjs).
+# Результаты — в артефакте eval-results. Vercel и Upstash для этого не нужны.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/eval.yml
+      - eval/cases.json
+      - eval/context.json
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - name: Check secret
+        id: secret
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::Секрет GEMINI_API_KEY не задан — оценка пропущена."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: Start assistant service
+        if: steps.secret.outputs.ok == 'true'
+        working-directory: server
+        env:
+          APP_ENV: ci-runner
+          PORT: '8080'
+          ALLOWED_ORIGINS: https://elpsy77.github.io
+          RATE_PER_IP: '1000'
+          DAILY_CAP: '1000'
+        run: |
+          nohup node src/index.js > ../service.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 1; done
+          echo
+      - name: Quality — 26 test questions
+        if: steps.secret.outputs.ok == 'true'
+        env:
+          ASSISTANT_URL: http://127.0.0.1:8080
+          DELAY_MS: '4000'
+        run: node eval/run.mjs
+      - name: Latency — 60 requests
+        if: steps.secret.outputs.ok == 'true'
+        env:
+          ASSISTANT_URL: http://127.0.0.1:8080
+          N: '60'
+          CONCURRENCY: '1'
+          PAUSE_MS: '4000'
+          M: '200'
+        run: node eval/load.mjs runner
+      - name: Service log summary
+        if: always() && steps.secret.outputs.ok == 'true'
+        run: |
+          grep -c '"severity":"ERROR"' service.log || true
+          tail -n 5 service.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.secret.outputs.ok == 'true'
+        with:
+          name: eval-results
+          path: |
+            eval/results/
+            eval/scores.csv
+            service.log
