@@ -5,15 +5,18 @@ import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build, SOURCES, matrixScores, costModel } from './content.mjs';
-import { DIAGRAMS } from './diagrams.mjs';
+import { SOURCES, matrixScores, costModel } from './content.mjs';
 import { systemPrompt } from '../../server/src/prompt.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
-const OUT = path.join(HERE, 'out');
+// REPORT_LANG=en собирает английскую версию в out/en и docs/CloudFP_Orbis_Report_EN.pdf
+const EN = process.env.REPORT_LANG === 'en';
+const { build } = await import(EN ? './content_en.mjs' : './content.mjs');
+const { DIAGRAMS } = await import(EN ? './diagrams_en.mjs' : './diagrams.mjs');
+const OUT = path.join(HERE, EN ? 'out/en' : 'out');
 mkdirSync(OUT, { recursive: true });
 const rd = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 const json = (p) => (existsSync(path.join(ROOT, p)) ? JSON.parse(rd(p)) : null);
@@ -21,8 +24,8 @@ const MERMAID = process.env.MERMAID_JS || '/tmp/claude-0/s/125472753892/scratchp
 
 const d = JSON.parse(readFileSync(path.join(HERE, 'data.json'), 'utf8'));
 const git = (c) => execSync(`git ${c}`, { cwd: ROOT }).toString().trim();
-d.repo = { commits: Number(git('rev-list --count HEAD')), date: new Date().toLocaleDateString('ru-RU') };
-for (const m of d.team.members) m.commits = String(m.commits).replace('{all}', d.repo.commits);
+d.repo = { commits: Number(git('rev-list --count HEAD')), date: new Date().toLocaleDateString(EN ? 'en-GB' : 'ru-RU') };
+for (const m of [...d.team.members, ...(d.en?.team.members ?? [])]) m.commits = String(m.commits).replace('{all}', d.repo.commits);
 
 // ---------- результаты замеров ----------
 const withErr = (s) => {
@@ -132,7 +135,16 @@ const shotDir = path.join(HERE, 'shots');
 const shot = (n) => pathToFileURL(path.join(shotDir, n)).href;
 const shots = {
   billing: existsSync(path.join(shotDir, 'billing.png')) ? shot('billing.png') : null,
-  app: [
+  app: (EN ? [
+    ['home.png', 'Home screen: next class, tasks, entry to the assistant'],
+    ['assistant.png', 'AI assistant screen: suggestions and the timetable sharing switch'],
+    ['schedule.png', 'Group timetable'],
+    ['tasks.png', 'Deadlines with subtasks'],
+    ['map.png', 'Floor plan of the main building'],
+    ['free.png', 'Free rooms'],
+    ['request.png', 'New request to the dean’s office'],
+    ['admin.png', 'Dean’s office panel (desktop)'],
+  ] : [
     ['home.png', 'Главный экран: следующее занятие, задачи, вход к ассистенту'],
     ['assistant.png', 'Экран ИИ-ассистента: подсказки и переключатель передачи расписания'],
     ['schedule.png', 'Расписание группы'],
@@ -141,7 +153,7 @@ const shots = {
     ['free.png', 'Свободные аудитории'],
     ['request.png', 'Новое обращение в деканат'],
     ['admin.png', 'Панель деканата (десктоп)'],
-  ].map(([f, caption]) => ({ src: shot(f), caption, cls: f === 'admin.png' ? 'shot-wide' : 'shot' })),
+  ]).map(([f, caption]) => ({ src: shot(f), caption, cls: f === 'admin.png' ? 'shot-wide' : 'shot' })),
 };
 
 const CSS = `
@@ -210,7 +222,7 @@ const tocHtml = (pages) =>
     .map((t) => `<div class="toc-row${t.id.startsWith('app') ? ' sub' : ''}"><span class="n">${t.title}</span><span class="dots"></span><span class="pg">${pages?.[t.title] ?? '00'}</span></div>`)
     .join('');
 const page = (pages) =>
-  `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>CloudFP Orbis</title><style>${CSS}</style></head><body>${body.replace('<div id="toc"></div>', `<div id="toc">${tocHtml(pages)}</div>`)}</body></html>`;
+  `<!doctype html><html lang="${EN ? 'en' : 'ru'}"><head><meta charset="utf-8"><title>CloudFP Orbis</title><style>${CSS}</style></head><body>${body.replace('<div id="toc"></div>', `<div id="toc">${tocHtml(pages)}</div>`)}</body></html>`;
 
 async function pdf(html, file) {
   const htmlFile = path.join(OUT, 'report.html');
@@ -222,7 +234,7 @@ async function pdf(html, file) {
 }
 
 const teamN = d.team.number;
-const finalPdf = path.join(ROOT, 'docs', `CloudFP_Команда${teamN}_Report.pdf`);
+const finalPdf = path.join(ROOT, 'docs', EN ? 'CloudFP_Orbis_Report_EN.pdf' : `CloudFP_Команда${teamN}_Report.pdf`);
 const raw1 = path.join(OUT, 'pass1.pdf');
 await pdf(page(null), raw1);
 const find = (file) => JSON.parse(execSync(`python3 ${JSON.stringify(path.join(HERE, 'post.py'))} find ${JSON.stringify(file)}`, { input: JSON.stringify(tocItems.map((t) => t.title)) }).toString());
@@ -234,11 +246,11 @@ if (JSON.stringify(pages2.headings) !== JSON.stringify(pages.headings)) {
   await pdf(page(pages2.headings), raw2);
   pages = find(raw2);
 } else pages = pages2;
-execSync(`python3 ${JSON.stringify(path.join(HERE, 'post.py'))} number ${JSON.stringify(raw2)} ${JSON.stringify(finalPdf)}`);
+execSync(`python3 ${JSON.stringify(path.join(HERE, 'post.py'))} number ${JSON.stringify(raw2)} ${JSON.stringify(finalPdf)}`, { env: { ...process.env, REPORT_LANG: EN ? 'en' : 'ru' } });
 await browser.close();
 
-const firstApp = pages.headings['Приложение А. Системный промпт'];
-const refsPage = pages.headings['Источники'];
+const firstApp = pages.headings[EN ? 'Appendix A. System Prompt' : 'Приложение А. Системный промпт'];
+const refsPage = pages.headings[EN ? 'References' : 'Источники'];
 const mainPages = refsPage - 1; // титул и содержание входят, источники и приложения — нет
 const missing = Object.entries(pages.headings).filter(([, v]) => v == null);
 
@@ -261,5 +273,5 @@ const numbers = {
   cost: costModel(d),
   pdf: { total: pages.total, mainPages, firstApp, refsPage },
 };
-writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify(numbers, null, 2));
+if (!EN) writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify(numbers, null, 2));
 console.log(JSON.stringify({ file: path.relative(ROOT, finalPdf), total: pages.total, beforeSources: mainPages, refsPage, firstApp, missing }, null, 1));

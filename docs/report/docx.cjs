@@ -11,9 +11,11 @@ const {
 
 const HERE = __dirname;
 const ROOT = path.resolve(HERE, '../..');
-const OUT = path.join(HERE, 'out');
+// REPORT_LANG=en: английская версия из out/en в docs/CloudFP_Orbis_Report_EN.docx
+const EN = process.env.REPORT_LANG === 'en';
+const OUT = path.join(HERE, EN ? 'out/en' : 'out');
 const data = JSON.parse(fs.readFileSync(path.join(HERE, 'data.json'), 'utf8'));
-const FILE = path.join(ROOT, 'docs', `CloudFP_Команда${data.team.number}_Report.docx`);
+const FILE = path.join(ROOT, 'docs', EN ? 'CloudFP_Orbis_Report_EN.docx' : `CloudFP_Команда${data.team.number}_Report.docx`);
 const SOFFICE = process.env.SOFFICE_PY;
 
 // ---------- мини-парсер HTML (документ генерируем сами, разметка корректна) ----------
@@ -223,11 +225,11 @@ function titlePage(sec) {
   const center = (nodes, o = {}) => new Paragraph({ children: runs(nodes, o.run || {}), alignment: AlignmentType.CENTER, spacing: { after: o.after ?? 120 } });
   const out = [
     center(find('t-top').children, { run: { bold: true, size: 26 }, after: 1600 }),
-    center(part('t-disc').children, { after: 800 }),
+    part('t-disc') && center(part('t-disc').children, { after: 800 }),
     center(part('t-name').children, { run: { bold: true, size: 32 }, after: 300 }),
-    center(part('t-proj').children, { run: { bold: true, size: 28 }, after: 300 }),
-    center(part('t-team').children, { run: { size: 26 }, after: 700 }),
-  ];
+    center(part('t-proj').children, { run: { bold: true, size: 28 }, after: part('t-team') ? 300 : 700 }),
+    part('t-team') && center(part('t-team').children, { run: { size: 26 }, after: 700 }),
+  ].filter(Boolean);
   const tt = find('t-tab');
   const w1 = Math.round(42 * MM);
   out.push(
@@ -267,7 +269,7 @@ function buildDoc(pages) {
     if (n.text != null) continue;
     if (n.tag === 'section' && cls(n, 'title')) children.push(...titlePage(n));
     else if (n.tag === 'section' && cls(n, 'toc')) {
-      children.push(new Paragraph({ children: [new TextRun({ text: 'Содержание', bold: true, size: 28 })], alignment: AlignmentType.CENTER, spacing: { after: 240 } }));
+      children.push(new Paragraph({ children: [new TextRun({ text: EN ? 'Contents' : 'Содержание', bold: true, size: 28 })], alignment: AlignmentType.CENTER, spacing: { after: 240 } }));
       const hs = tree.children.filter((x) => x.tag === 'h1').map((h) => ({ id: h.attrs.id, title: textOf(h) }));
       for (const h of hs)
         children.push(
@@ -290,8 +292,8 @@ function buildDoc(pages) {
     else throw new Error('неизвестный блок: ' + n.tag);
   }
   const doc = new Document({
-    creator: 'Команда Orbis',
-    title: 'CloudFP — Orbis: отчёт по финальному проекту',
+    creator: EN ? 'Orbis team' : 'Команда Orbis',
+    title: EN ? 'CloudFP — Orbis: final project report' : 'CloudFP — Orbis: отчёт по финальному проекту',
     styles: {
       default: { document: { run: { font: 'Times New Roman', size: 24 }, paragraph: { spacing: { line: 240, lineRule: LineRuleType.AUTO } } } },
       paragraphStyles: [
@@ -343,5 +345,5 @@ let currentHeadings = [];
   // без записей папок в ZIP: такие файлы не открываются через облачные сервисы
   execFileSync('python3', ['-c', "import sys,zipfile\nsrc,dst=sys.argv[1:]\nwith zipfile.ZipFile(src) as a, zipfile.ZipFile(dst,'w',zipfile.ZIP_DEFLATED) as b:\n  [b.writestr(i,a.read(i)) for i in a.infolist() if not i.filename.endswith('/')]", tmp, FILE]);
   const missing = Object.entries(r.headings).filter(([, v]) => v == null).map(([k]) => k);
-  console.log(JSON.stringify({ file: path.relative(ROOT, FILE), pages: r.total, refs: r.headings['Источники'], missing, pdf: r.pdf }));
+  console.log(JSON.stringify({ file: path.relative(ROOT, FILE), pages: r.total, refs: r.headings[EN ? 'References' : 'Источники'], missing, pdf: r.pdf }));
 })();

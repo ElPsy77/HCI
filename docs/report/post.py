@@ -4,6 +4,7 @@ number <in> <out>     — проставляет номера страниц (к
 """
 import io
 import json
+import os
 import sys
 
 import pdfplumber
@@ -43,7 +44,10 @@ def number(src, dst):
             buf.seek(0)
             page.merge_page(PdfReader(buf).pages[0])
         writer.add_page(page)
-    writer.add_metadata({"/Title": "CloudFP — Orbis: отчёт по финальному проекту", "/Author": "Команда Orbis"})
+    if os.environ.get("REPORT_LANG") == "en":
+        writer.add_metadata({"/Title": "CloudFP — Orbis: final project report", "/Author": "Orbis team"})
+    else:
+        writer.add_metadata({"/Title": "CloudFP — Orbis: отчёт по финальному проекту", "/Author": "Команда Orbis"})
     with open(dst, "wb") as f:
         writer.write(f)
 
